@@ -4510,17 +4510,12 @@ class Facture extends CommonInvoice
 					if (!empty($fk_parent_line)) {
 						// Always reorder if child line
 						$this->line_order(true, 'DESC');
-					} elseif ($ranktouse > 0 && is_array($this->lines) && !empty($this->lines)) {
-						// Shift on rank value, not array index: lines may have a negative rank (discount lines use -1)
+					} elseif ($ranktouse > 0 && is_array($this->lines)) {
+						// Shift on rank value, not array index: discount lines use rank -1
 						foreach ($this->lines as $tmpline) {
-							if ($tmpline->rang < $ranktouse) {
-								continue;
+							if ($tmpline->rang >= $ranktouse) {
+								$this->updateRangOfLine($tmpline->id, $tmpline->rang + 1);
 							}
-							if ($this->updateRangOfLine($tmpline->id, $tmpline->rang + 1) < 0) {
-								$result = -1;
-								break;
-							}
-							$tmpline->rang++;
 						}
 					}
 
