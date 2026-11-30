@@ -4511,6 +4511,7 @@ class Facture extends CommonInvoice
 						// Always reorder if child line
 						$this->line_order(true, 'DESC');
 					} elseif ($ranktouse > 0 && is_array($this->lines)) {
+						// Backport of PR Dolibarr/dolibarr#43713
 						// Shift on rank value, not array index: discount lines use rank -1
 						foreach ($this->lines as $tmpline) {
 							if ($tmpline->rang >= $ranktouse) {
