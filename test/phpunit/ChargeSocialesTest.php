@@ -30,8 +30,10 @@ global $conf,$user,$langs,$db;
 //require_once 'PHPUnit/Autoload.php';
 require_once dirname(__FILE__).'/../../htdocs/master.inc.php';
 require_once dirname(__FILE__).'/../../htdocs/compta/sociales/class/chargesociales.class.php';
+/**DEBUT SPECIFIQUE ATM DA029259**/
 require_once dirname(__FILE__).'/../../htdocs/compta/sociales/class/paymentsocialcontribution.class.php';
 require_once dirname(__FILE__).'/../../htdocs/compta/bank/class/account.class.php';
+/**FIN SPECIFIQUE ATM**/
 require_once dirname(__FILE__).'/CommonClassTest.class.php';
 
 if (empty($user->id)) {
@@ -177,6 +179,7 @@ class ChargeSocialesTest extends CommonClassTest
 		return $result;
 	}
 
+	/**DEBUT SPECIFIQUE ATM DA029259**/
 	/**
 	 * testPaymentDeleteWhenBankLineIsMissing
 	 *
@@ -257,4 +260,5 @@ class ChargeSocialesTest extends CommonClassTest
 		$resql = $db->query("SELECT rowid FROM ".MAIN_DB_PREFIX."bank WHERE rowid = ".((int) $banklineid));
 		$this->assertEquals(1, $db->num_rows($resql));
 	}
+	/**FIN SPECIFIQUE ATM**/
 }

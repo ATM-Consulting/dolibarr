@@ -448,6 +448,8 @@ class PaymentSocialContribution extends CommonObject
 
 		if ($this->bank_line > 0) {
 			$accline = new AccountLine($this->db);
+			/**DEBUT SPECIFIQUE ATM DA029259**/
+			// Original core: $accline->fetch($this->bank_line); $result = $accline->delete($user); then $this->errors[] = $accline->error; on failure.
 			$result = $accline->fetch($this->bank_line);
 			if ($result > 0) {
 				$result = $accline->delete($user);
@@ -466,6 +468,7 @@ class PaymentSocialContribution extends CommonObject
 			if ($result < 0) {
 				$error++;
 			}
+			/**FIN SPECIFIQUE ATM**/
 		}
 
 		if (!$error) {
@@ -494,6 +497,7 @@ class PaymentSocialContribution extends CommonObject
 		}
 	}
 
+	/**DEBUT SPECIFIQUE ATM DA029259**/
 	/**
 	 * Tell whether the bank line of this payment exists, whatever the entity of its account.
 	 *
@@ -513,7 +517,7 @@ class PaymentSocialContribution extends CommonObject
 		$this->db->free($resql);
 		return $exists;
 	}
-
+	/**FIN SPECIFIQUE ATM**/
 
 
 	/**

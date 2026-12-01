@@ -260,7 +260,9 @@ AlreadyTooMuchPostOnThisIPAdress=Vous avez déjà trop posté sur cette adresse 
 ProblemIsInSetupOfTerminal=Le problème est dans la configuration du terminal %s.
 ErrorAddAtLeastOneLineFirst=Ajouter d'abord au moins une ligne
 ErrorRecordAlreadyInAccountingDeletionNotPossible=Erreur, l'enregistrement est déjà transféré dans la comptabilité, la suppression n'est pas possible.
+# DEBUT SPECIFIQUE ATM DA029259
 ErrorBankLineOfPaymentNotAccessible=L'écriture bancaire de ce paiement existe mais son compte bancaire ne peut pas être chargé (supprimé ou non partagé avec cette entité), la suppression n'est pas possible.
+# FIN SPECIFIQUE ATM
 ErrorLanguageMandatoryIfPageSetAsTranslationOfAnother=Erreur, la langue est obligatoire si vous définissez la page comme une traduction d'une autre.
 ErrorLanguageOfTranslatedPageIsSameThanThisPage=Erreur, la langue de la page traduite est la même que celle-ci.
 ErrorBatchNoFoundForProductInWarehouse=Aucun lot / série trouvé pour le produit "%s" dans l'entrepôt "%s".
