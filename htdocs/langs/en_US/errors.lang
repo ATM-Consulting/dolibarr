@@ -261,6 +261,7 @@ AlreadyTooMuchPostOnThisIPAdress=You have already posted too much on this IP add
 ProblemIsInSetupOfTerminal=Problem is in setup of terminal %s.
 ErrorAddAtLeastOneLineFirst=Add at least one line first
 ErrorRecordAlreadyInAccountingDeletionNotPossible=Error, record is already transferred in accounting, deletion is not possible.
+ErrorBankLineOfPaymentNotAccessible=The bank transaction of this payment exists but its bank account cannot be loaded (deleted or not shared with this entity), deletion is not possible.
 ErrorLanguageMandatoryIfPageSetAsTranslationOfAnother=Error, language is mandatory if you set the page as a translation of another one.
 ErrorLanguageOfTranslatedPageIsSameThanThisPage=Error, language of translated page is same than this one.
 ErrorBatchNoFoundForProductInWarehouse=No lot/serial found for product "%s" in warehouse "%s".

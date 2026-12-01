@@ -448,10 +448,22 @@ class PaymentSocialContribution extends CommonObject
 
 		if ($this->bank_line > 0) {
 			$accline = new AccountLine($this->db);
-			$accline->fetch($this->bank_line);
-			$result = $accline->delete($user);
+			$result = $accline->fetch($this->bank_line);
+			if ($result > 0) {
+				$result = $accline->delete($user);
+				if ($result < 0) {
+					$this->errors[] = $accline->error;
+				}
+			} elseif ($result < 0) {
+				$this->errors[] = $this->db->lasterror();
+			} else {
+				$exists = $this->bankLineExists();
+				if ($exists > 0) {
+					$this->errors[] = 'ErrorBankLineOfPaymentNotAccessible';
+				}
+				$result = ($exists === 0 ? 1 : -1);
+			}
 			if ($result < 0) {
-				$this->errors[] = $accline->error;
 				$error++;
 			}
 		}
@@ -480,6 +492,26 @@ class PaymentSocialContribution extends CommonObject
 			$this->db->commit();
 			return 1;
 		}
+	}
+
+	/**
+	 * Tell whether the bank line of this payment exists, whatever the entity of its account.
+	 *
+	 * @return	int		1 if it exists, 0 if not, -1 on SQL error
+	 */
+	private function bankLineExists(): int
+	{
+		$sql = "SELECT rowid FROM ".MAIN_DB_PREFIX."bank WHERE rowid = ".((int) $this->bank_line);
+
+		dol_syslog(get_class($this)."::bankLineExists", LOG_DEBUG);
+		$resql = $this->db->query($sql);
+		if (!$resql) {
+			$this->errors[] = $this->db->lasterror();
+			return -1;
+		}
+		$exists = ($this->db->num_rows($resql) > 0 ? 1 : 0);
+		$this->db->free($resql);
+		return $exists;
 	}
 
 
