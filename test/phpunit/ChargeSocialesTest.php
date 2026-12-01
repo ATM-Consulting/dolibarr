@@ -30,6 +30,10 @@ global $conf,$user,$langs,$db;
 //require_once 'PHPUnit/Autoload.php';
 require_once dirname(__FILE__).'/../../htdocs/master.inc.php';
 require_once dirname(__FILE__).'/../../htdocs/compta/sociales/class/chargesociales.class.php';
+/**DEBUT SPECIFIQUE ATM DA029259**/
+require_once dirname(__FILE__).'/../../htdocs/compta/sociales/class/paymentsocialcontribution.class.php';
+require_once dirname(__FILE__).'/../../htdocs/compta/bank/class/account.class.php';
+/**FIN SPECIFIQUE ATM**/
 require_once dirname(__FILE__).'/CommonClassTest.class.php';
 
 if (empty($user->id)) {
@@ -174,4 +178,87 @@ class ChargeSocialesTest extends CommonClassTest
 		$this->assertLessThan($result, 0);
 		return $result;
 	}
+
+	/**DEBUT SPECIFIQUE ATM DA029259**/
+	/**
+	 * testPaymentDeleteWhenBankLineIsMissing
+	 *
+	 * @return	void
+	 */
+	public function testPaymentDeleteWhenBankLineIsMissing()
+	{
+		global $conf,$user,$langs,$db;
+		$conf = $this->savconf;
+		$user = $this->savuser;
+		$langs = $this->savlangs;
+		$db = $this->savdb;
+
+		$charge = new ChargeSociales($db);
+		$charge->initAsSpecimen();
+		$chid = $charge->create($user);
+		$this->assertGreaterThan(0, $chid);
+
+		$payment = new PaymentSocialContribution($db);
+		$payment->chid = $chid;
+		$payment->datepaye = dol_now();
+		$payment->paiementtype = 2;
+		$payment->amounts = array($chid => 10);
+		$paymentid = $payment->create($user);
+		$this->assertGreaterThan(0, $paymentid);
+
+		// A bank line that no longer exists must not match the accounting entries of other bank lines.
+		$this->assertGreaterThan(0, $payment->update_fk_bank(999999999));
+		$sql = "INSERT INTO ".MAIN_DB_PREFIX."accounting_bookkeeping (entity, piece_num, doc_date, doc_type, doc_ref, fk_doc, fk_docdet, numero_compte, label_compte, debit, credit, fk_user_author, code_journal, date_creation)";
+		$sql .= " VALUES (".((int) $conf->entity).", 999999999, '".$db->idate(dol_now())."', 'bank', 'TEST', 0, 0, '512', 'TEST', 10, 0, ".((int) $user->id).", 'BQ', '".$db->idate(dol_now())."')";
+		$this->assertNotFalse($db->query($sql));
+
+		$payment->fetch($paymentid);
+		$result = $payment->delete($user);
+		print __METHOD__." result=".$result." error=".$payment->error."\n";
+		$this->assertGreaterThan(0, $result);
+	}
+
+	/**
+	 * testPaymentDeleteKeepsBankLineOfUnloadableAccount
+	 *
+	 * @return	void
+	 */
+	public function testPaymentDeleteKeepsBankLineOfUnloadableAccount()
+	{
+		global $conf,$user,$langs,$db;
+		$conf = $this->savconf;
+		$user = $this->savuser;
+		$langs = $this->savlangs;
+		$db = $this->savdb;
+
+		$charge = new ChargeSociales($db);
+		$charge->initAsSpecimen();
+		$chid = $charge->create($user);
+		$this->assertGreaterThan(0, $chid);
+
+		$payment = new PaymentSocialContribution($db);
+		$payment->chid = $chid;
+		$payment->datepaye = dol_now();
+		$payment->paiementtype = 2;
+		$payment->amounts = array($chid => 10);
+		$paymentid = $payment->create($user);
+		$this->assertGreaterThan(0, $paymentid);
+
+		// A bank line on an account this entity cannot see must never be deleted from here.
+		$sql = "INSERT INTO ".MAIN_DB_PREFIX."bank (datec, datev, dateo, amount, label, fk_account, fk_type)";
+		$sql .= " VALUES ('".$db->idate(dol_now())."', '".$db->idate(dol_now())."', '".$db->idate(dol_now())."', -10, 'TEST', 999999999, 'VIR')";
+		$this->assertNotFalse($db->query($sql));
+		$banklineid = $db->last_insert_id(MAIN_DB_PREFIX."bank");
+		$this->assertGreaterThan(0, $payment->update_fk_bank($banklineid));
+
+		$payment->fetch($paymentid);
+		$result = $payment->delete($user);
+		print __METHOD__." result=".$result." error=".$payment->error."\n";
+		$this->assertLessThan(0, $result);
+		$this->assertStringContainsString('ErrorBankLineOfPaymentNotAccessible', $payment->error);
+
+		$resql = $db->query("SELECT rowid FROM ".MAIN_DB_PREFIX."bank WHERE rowid = ".((int) $banklineid));
+		$this->assertEquals(1, $db->num_rows($resql));
+	}
+	/**FIN SPECIFIQUE ATM**/
 }
