@@ -1,5 +1,6 @@
 # CHANGELOG 22.0 CAVI FOR [DOLIBARR ERP CRM](https://www.dolibarr.org)
 
+- FIX DA029271 - XLSX import failed with HTTP 500 when the worksheet path is absolute in the workbook relations (backport of https://github.com/Dolibarr/dolibarr/pull/43790, with #39075 as prerequisite) *2026/12/02*
 - FIX DA029259 - Deleting a social contribution payment whose bank line no longer exists failed with "already transferred in accounting" https://github.com/ATM-Consulting/dolibarr/pull/880 *2026/12/01*
 - NEW BACKPORT add URL on banner : /htdocs/compta/bank/card.php https://github.com/ATM-Consulting/dolibarr/pull/656 **2025-10-29**
 - NEW BACKPORT IMPORT EXPORT https://github.com/Dolibarr/dolibarr/pull/35349/files - **2025-09-16**
