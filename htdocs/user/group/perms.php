@@ -392,7 +392,7 @@ if ($result) {
 	while ($i < $num) {
 		$obj = $db->fetch_object($result);
 
-		if (empty($obj->family)) {
+		if (empty($obj->family) || empty($familyinfo[$obj->family])) {
 			$obj->family = 'other';
 		}
 
@@ -434,6 +434,13 @@ foreach ($arrayofpermission as $i => $obj) {
 			continue;
 		}
 		if ($obj->module == 'fournisseur' && $obj->perms == 'commande_advance' && $obj->subperms == 'check') {
+			$i++;
+			continue;
+		}
+	}
+	if (!getDolGlobalInt('MAIN_SUBMODULE_DELIVERY')) {
+		// Permissions on delivery receipts are hidden when the delivery receipt feature is disabled
+		if ($obj->module == 'expedition' && in_array($obj->perms, array('delivery', 'delivery_advance'))) {
 			$i++;
 			continue;
 		}

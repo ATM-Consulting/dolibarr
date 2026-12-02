@@ -186,6 +186,13 @@ $permissiontodelete = $user->hasRight('partnership', 'delete');
 // Security check - Protection if external user
 //if ($user->socid > 0) accessforbidden();
 //if ($user->socid > 0) $socid = $user->socid;
+// External user is limited to his own thirdparty, and has no access to partnerships of members
+if ($user->socid > 0) {
+	if ($managedfor == 'member') {
+		accessforbidden();
+	}
+	$socid = $user->socid;
+}
 //restrictedArea($user, 'partnership', $object->id);
 if (empty($conf->partnership->enabled)) {
 	accessforbidden();
@@ -398,6 +405,11 @@ if ($managedfor == 'member') {
 		$sql .= " AND t.fk_soc > 0";
 	}
 }
+// If internal user has no permission to see all thirdparties, restrict on thirdparties he is sale representative for
+// (not in member mode: a partnership of a member has no thirdparty to restrict on)
+if ($managedfor != 'member' && empty($user->socid) && !$user->hasRight('societe', 'client', 'voir')) {
+	$sql .= " AND EXISTS (SELECT sc.fk_soc FROM ".MAIN_DB_PREFIX."societe_commerciaux as sc WHERE sc.fk_soc = t.fk_soc AND sc.fk_user = ".((int) $user->id).")";
+}
 foreach ($search as $key => $val) {
 	if (array_key_exists($key, $object->fields)) {
 		if ($key == 'status' && $search[$key] == -1) {
@@ -550,7 +562,7 @@ if ($managedfor == "member") {
 
 		$linkback = '<a href="'.DOL_URL_ROOT.'/adherents/list.php?restore_lastsearch_values=1">'.$langs->trans("BackToList").'</a>';
 
-		dol_banner_tab($object, 'rowid', $linkback);
+		dol_banner_tab($adhstat, 'rowid', $linkback);
 
 		print '<div class="fichecenter">';
 
@@ -559,7 +571,7 @@ if ($managedfor == "member") {
 
 		// Login
 		if (!getDolGlobalString('ADHERENT_LOGIN_NOT_REQUIRED')) {
-			print '<tr><td class="titlefield">'.$langs->trans("Login").' / '.$langs->trans("Id").'</td><td class="valeur">'.$object->login.'&nbsp;</td></tr>';
+			print '<tr><td class="titlefield">'.$langs->trans("Login").' / '.$langs->trans("Id").'</td><td class="valeur">'.$adhstat->login.'&nbsp;</td></tr>';
 		}
 
 		// Type
@@ -1050,7 +1062,7 @@ while ($i < $imaxinloop) {
 								print " ".img_warning($langs->trans("SubscriptionLate").$textlate);
 							}
 						} else {
-							if ($adherent->subscription == 'yes') {
+							if (!empty($adherent->need_subscription)) {
 								print $langs->trans("SubscriptionNotReceived");
 								if ($adherent->status > 0) {
 									print " ".img_warning();
@@ -1081,6 +1093,33 @@ while ($i < $imaxinloop) {
 				}
 			}
 		}
+
+		// End of subscription date
+		if ($managedfor == 'member') {
+			print '<td class="nowrap center endofsubscriptiondate">';
+			$result = $adherent->fetch($object->fk_member);
+			if ($result) {
+				$datefin = $adherent->datefin;
+				if ($datefin) {
+					print dol_print_date($datefin, 'day');
+					if ($adherent->hasDelay()) {
+						$textlate .= ' ('.$langs->trans("DateReference").' > '.$langs->trans("DateToday").' '.(ceil($conf->adherent->subscription->warning_delay / 60 / 60 / 24) >= 0 ? '+' : '').ceil($conf->adherent->subscription->warning_delay / 60 / 60 / 24).' '.$langs->trans("days").')';
+						print " ".img_warning($langs->trans("SubscriptionLate").$textlate);
+					}
+				} else {
+					if (!empty($adherent->need_subscription)) {
+						print $langs->trans("SubscriptionNotReceived");
+						if ($adherent->status > 0) {
+							print " ".img_warning();
+						}
+					} else {
+						print '&nbsp;';
+					}
+				}
+			}
+			print '</td>';
+		}
+
 		// Extra fields
 		include DOL_DOCUMENT_ROOT.'/core/tpl/extrafields_list_print_fields.tpl.php';
 		// Fields from hook

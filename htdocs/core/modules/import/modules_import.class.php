@@ -1391,10 +1391,11 @@ class ModeleImports
 									}
 
 									// Load content of field@table into cache array
-									if (!is_array($this->cachefieldtable[$cachekey])) { // If content of field@table not already loaded into cache
+									if (!isset($this->cachefieldtable[$cachekey]) || !is_array($this->cachefieldtable[$cachekey])) { // If content of field@table not already loaded into cache
 										$sql = "SELECT ".$this->db->sanitize($field)." as aliasfield FROM ".$this->db->sanitize($table);
 										if (!empty($filter)) {
-											$sql .= forgeSQLFromUniversalSearchCriteria($filter);
+											$errormessage = '';
+											$sql .= " WHERE ".forgeSQLFromUniversalSearchCriteria($filter, $errormessage, 1);
 										}
 
 										$resql = $this->db->query($sql);
@@ -1414,7 +1415,7 @@ class ModeleImports
 									}
 
 									// Now we check cache is not empty (should not) and key is in cache
-									if (!is_array($this->cachefieldtable[$cachekey]) || !in_array($newval, $this->cachefieldtable[$cachekey])) {
+									if (!isset($this->cachefieldtable[$cachekey]) || !is_array($this->cachefieldtable[$cachekey]) || !in_array($newval, $this->cachefieldtable[$cachekey])) {
 										$tableforerror = $table;
 										if (!empty($filter)) {
 											$tableforerror .= ':'.$filter;
