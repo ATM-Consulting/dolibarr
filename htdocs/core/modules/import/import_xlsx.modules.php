@@ -27,6 +27,10 @@
  *		\brief      File to load import files with Excel format
  */
 
+/**DEBUT SPECIFIQUE ATM DA029271**/
+// Backport of https://github.com/Dolibarr/dolibarr/pull/43790
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
+/**FIN SPECIFIQUE ATM**/
 use PhpOffice\PhpSpreadsheet\Reader\Xlsx;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
@@ -103,6 +107,11 @@ class ImportXlsx extends ModeleImports
 	 * @var array<int,mixed>
 	 */
 	public $headers;
+
+	/**
+	 * @var int
+	 */
+	public $countcolumns = 0; // cached column count to avoid re-parsing the file on each row
 
 
 	/**
@@ -314,9 +323,10 @@ class ImportXlsx extends ModeleImports
 		// phpcs:enable
 		// This is not called by the import code !!!
 		$this->headers = array();
-		$xlsx = new Xlsx();
-		$info = $xlsx->listWorksheetinfo($this->file);
-		$countcolumns = $info[0]['totalColumns'];
+		/**DEBUT SPECIFIQUE ATM DA029271**/
+		// Backport of https://github.com/Dolibarr/dolibarr/pull/43790. Original core: $xlsx = new Xlsx(); $info = $xlsx->listWorksheetinfo($this->file); $countcolumns = $info[0]['totalColumns'];
+		$countcolumns = Coordinate::columnIndexFromString($this->workbook->getActiveSheet()->getHighestDataColumn());
+		/**FIN SPECIFIQUE ATM**/
 		for ($col = 1; $col <= $countcolumns; $col++) {
 			$this->headers[$col] = $this->workbook->getActiveSheet()->getCellByColumnAndRow($col, 1)->getValue();
 		}
@@ -339,9 +349,13 @@ class ImportXlsx extends ModeleImports
 		}
 		$array = array();
 
-		$xlsx = new Xlsx();
-		$info = $xlsx->listWorksheetinfo($this->file);
-		$countcolumns = $info[0]['totalColumns'];
+		if (empty($this->countcolumns)) {
+			/**DEBUT SPECIFIQUE ATM DA029271**/
+			// Backport of https://github.com/Dolibarr/dolibarr/pull/43790. Original core: $xlsx = new Xlsx(); $info = $xlsx->listWorksheetinfo($this->file); $this->countcolumns = $info[0]['totalColumns']; unset($xlsx);
+			$this->countcolumns = Coordinate::columnIndexFromString($this->workbook->getActiveSheet()->getHighestDataColumn());
+			/**FIN SPECIFIQUE ATM**/
+		}
+		$countcolumns = $this->countcolumns;
 
 		for ($col = 1; $col <= $countcolumns; $col++) {
 			$tmpcell = $this->workbook->getActiveSheet()->getCellByColumnAndRow($col, $this->record);
@@ -358,8 +372,6 @@ class ImportXlsx extends ModeleImports
 			$array[$col]['type'] = (dol_strlen($val) ? 1 : -1); // If empty we consider it null
 		}
 		$this->record++;
-
-		unset($xlsx);
 
 		return $array;
 	}
