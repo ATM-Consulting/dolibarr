@@ -134,9 +134,10 @@ if (empty($reshook)) {
 
 		$result = $object->delete($user);
 		if ($result > 0) {
-			$db->commit();
-
-			if ($backtopage) {
+			if (!$db->commit()) {
+				setEventMessages($db->lasterror(), null, 'errors');
+				$db->rollback();
+			} elseif ($backtopage) {
 				header("Location: ".$backtopage);
 				exit;
 			} else {
@@ -283,8 +284,7 @@ $thirdpartystatic = new Societe($db);
 
 $result = $object->fetch($id, $ref);
 if ($result <= 0) {
-	dol_print_error($db, 'Payment '.$id.' not found in database');
-	exit;
+	recordNotFound('', 0);
 }
 
 $form = new Form($db);
