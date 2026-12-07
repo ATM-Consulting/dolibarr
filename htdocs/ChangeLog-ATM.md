@@ -69,6 +69,11 @@ de version 23.0.3 (stratégie hybride) : `cliama` (re-implémentation via hook/t
 
 ## Stock / Réappro / Mouvements
 
+### Exclusion des produits à stock nul de l'inventaire — Cible v23 : 23.0_ama ✅ APPLIQUÉ *(nouveau patch v23)*
+- fichier : `htdocs/product/inventory/class/inventory.class.php` (`validate()`, requête de pré-remplissage des lignes)
+- quand la constante `INVENTORY_SKIP_ZERO_STOCK` est active, la génération des lignes d'inventaire **n'injecte plus les lignes dont le stock compté vaut exactement 0** (les stocks négatifs sont conservés). Filtre `ps.reel <> 0` (non-batch) / `COALESCE(pb.qty, ps.reel) <> 0` (productbatch).
+- demandé par le client (retours future prod) ; aucun point d'extension natif sur ce SQL de prefill → patch cœur gardé par constante (inerte si la const n'est pas posée). Pas d'écran admin (constante posée à la main, ex. Configuration → Divers). Contribuable upstream.
+
 ### Transfert en masse d'équipement sérialisé (+ date/heure du mouvement) — Cible v23 : cliama
 - fichier : `htdocs/product/stock/massstockmove.php`
 - écran de transfert de masse : n° série source/cible, type de transfert, utilisateur, n° inventaire,

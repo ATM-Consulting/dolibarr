@@ -278,6 +278,15 @@ class Inventory extends CommonObject
 			if (!getDolGlobalString('STOCK_SUPPORTS_SERVICES')) {
 				$sql .= " AND p.fk_product_type = 0";
 			}
+			// SPE AMA : do not prefill inventory lines whose counted stock is exactly 0 (negatives are kept)
+			if (getDolGlobalInt('INVENTORY_SKIP_ZERO_STOCK')) {
+				if (isModEnabled('productbatch')) {
+					$sql .= " AND COALESCE(pb.qty, ps.reel) <> 0";
+				} else {
+					$sql .= " AND ps.reel <> 0";
+				}
+			}
+			// FIN SPE AMA
 			if ($this->fk_product > 0) {
 				$sql .= " AND ps.fk_product = ".((int) $this->fk_product);
 			}
