@@ -90,7 +90,10 @@ restrictedArea($user, $object->module, $object, $object->table_element, $usesubl
  * View
  */
 
-top_httphead();
+/**DEBUT SPECIFIQUE ATM DA029287**/
+// Original core: top_httphead();
+top_httphead('application/json');
+/**FIN SPECIFIQUE ATM**/
 
 $data = [
 	'results' => [],
@@ -100,7 +103,10 @@ $data = [
 ];
 if ($page == 1) {
 	$data['results'][] = [
-		'id' => -1,
+		/**DEBUT SPECIFIQUE ATM DA029287**/
+		// Original core: 'id' => -1,
+		'id' => 0,
+		/**FIN SPECIFIQUE ATM**/
 		'text' => '&nbsp;',
 	];
 }
@@ -340,6 +346,12 @@ if ($page > 1 && $i < 9) {
 		'more' => false,
 	];
 }
+/**DEBUT SPECIFIQUE ATM DA029287**/
+// Texts must stay plain: select2 escapes them itself (default escapeMarkup).
+foreach ($data['results'] as $resultkey => $result) {
+	$data['results'][$resultkey]['text'] = dol_html_entity_decode((string) $result['text'], ENT_QUOTES | ENT_HTML5);
+}
+/**FIN SPECIFIQUE ATM**/
 print json_encode($data);
 
 $db->close();
