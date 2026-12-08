@@ -13,6 +13,7 @@ PR#43074 - Sanitize ticket messages on the ticket public interface (T260272)
 
 ## SPÉ KOESIO 
 (N°Commit - Intitulé)
+d1fd2057335 - API contrats : PUT d'une ligne ne modifie que les champs envoyés et accepte les dates ISO 8601 (report v17)
 fb00fbd0b5e - fire TICKET_CREATE so the creation notification reaches the ticket contacts
 cbdaaea84ab - Suppression de l'envoi automatique au tiers du ticket
 fbde090e43db98684e83d96bc8db51fcb0904949 - Limite mémoire relevée à 2048 Mo
