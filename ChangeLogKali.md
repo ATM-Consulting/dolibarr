@@ -36,3 +36,4 @@ b200f586161 - Bloc « Lier à » masqué sur la facture fournisseur
 b200f586161 - Lignes jamais pré-cochées dans la liste des services de contrat
 b200f586161 - Date de création affichée sur la fiche lot/série
 b200f586161 - Contrôle du code client désactivé dans Societe::verify()
+a7986c67f67 - API setup : dictionnaire des modes de paiement lisible sans droit propale, commande ou facture (report v17, T250214)
