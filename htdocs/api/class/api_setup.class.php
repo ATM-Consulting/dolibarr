@@ -286,9 +286,13 @@ class Setup extends DolibarrApi
 	{
 		$list = array();
 
+		/** START SPÉ KN - API accounts without proposal, order or invoice read right also need this dictionary */
+		/*
 		if (!DolibarrApiAccess::$user->hasRight('propal', 'lire') && !DolibarrApiAccess::$user->hasRight('commande', 'lire') && !DolibarrApiAccess::$user->hasRight('facture', 'lire')) {
 			throw new RestException(403);
 		}
+		*/
+		/** END SPÉ KN */
 
 		$sql = "SELECT id, code, type, libelle as label, module";
 		$sql .= " FROM ".MAIN_DB_PREFIX."c_paiement as t";
