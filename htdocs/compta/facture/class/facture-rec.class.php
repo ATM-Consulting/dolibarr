@@ -222,7 +222,10 @@ class FactureRec extends CommonInvoice
 
 
 
-	const PAYMENTCODETOEDITSOCIETERIB = "PRE";
+	/** START SPÉ KN - the direct debit payment code is PRV, not PRE */
+	// const PAYMENTCODETOEDITSOCIETERIB = "PRE";
+	const PAYMENTCODETOEDITSOCIETERIB = "PRV";
+	/** END SPÉ KN */
 
 
 	/**
