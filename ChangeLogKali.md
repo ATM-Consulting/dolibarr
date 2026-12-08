@@ -16,6 +16,8 @@ PR#43290 - A chkbxlst extrafield filtered on $ID$ broke the search input of list
 PR#43306 - A link extrafield to a category showed a bad setup error instead of its combo (T250214)
 PR#41087 - Hook printFieldListSearchParam on the reception list (TK2609-5362)
 PR#39793 - Hook getShippableInfos to let a module replace the order shippability computation (T260145)
+PR#42764 - API contracts: activate a line answers 404/403 for an unknown or foreign line, keeps the planned end date and answers 500 with the errors on failure (T250214)
+PR#42832 - API contracts: unactivate a line answers 404/403 for an unknown or foreign line and 500 with the errors on failure (T250214)
 
 
 ## SPÉ KOESIO 
