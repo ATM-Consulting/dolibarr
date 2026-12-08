@@ -638,6 +638,19 @@ class ContratLigne extends CommonObjectLine
 		if (empty($this->remise_percent)) {
 			$this->remise_percent = 0;
 		}
+		/** START SPÉ KN - the contract API receives ISO 8601 dates (e.g. 2026-12-08Z), not timestamps */
+		foreach (array('date_start', 'date_end', 'date_start_real', 'date_end_real') as $dateProperty) {
+			if ($this->$dateProperty !== null && $this->$dateProperty !== '' && !is_numeric($this->$dateProperty)) {
+				$timestamp = strtotime((string) $this->$dateProperty);
+				if ($timestamp === false) {
+					$this->error = 'ErrorBadDateFormat '.$dateProperty;
+					$this->errors[] = $this->error;
+					return -1;
+				}
+				$this->$dateProperty = $timestamp;
+			}
+		}
+		/** END SPÉ KN */
 
 		// Calculation of the gross total (TTC) and VAT for the line from qty, pu, remise_percent and txtva
 		// VERY IMPORTANT: It's at the time of line insertion that we must store the net, VAT, and gross amounts,

@@ -480,6 +480,8 @@ class Contracts extends DolibarrApi
 			throw new RestException(403, 'Line does not belong to this contract');
 		}
 
+		/** START SPÉ KN - only the fields sent are changed, as on v17: a field left out of the body keeps its value */
+		/*
 		$request_data = (object) $request_data;
 
 		$request_data->desc = sanitizeVal($request_data->desc, 'restricthtml');
@@ -505,6 +507,43 @@ class Contracts extends DolibarrApi
 			$request_data->array_options,
 			$request_data->fk_unit
 		);
+		*/
+		$request_data = (array) $request_data;
+
+		$contractline->oldcopy = dol_clone($contractline, 2);
+
+		$fieldsToProperties = array(
+			'desc' => 'description',
+			'label' => 'label',
+			'subprice' => 'subprice',
+			'qty' => 'qty',
+			'remise_percent' => 'remise_percent',
+			'date_start' => 'date_start',
+			'date_end' => 'date_end',
+			'date_start_real' => 'date_start_real',
+			'date_end_real' => 'date_end_real',
+			'tva_tx' => 'tva_tx',
+			'localtax1_tx' => 'localtax1_tx',
+			'localtax2_tx' => 'localtax2_tx',
+			'info_bits' => 'info_bits',
+			'fk_fourn_price' => 'fk_fournprice',
+			'pa_ht' => 'pa_ht',
+			'fk_unit' => 'fk_unit',
+			'rang' => 'rang',
+		);
+		foreach ($fieldsToProperties as $field => $property) {
+			if (array_key_exists($field, $request_data)) {
+				$contractline->$property = ($field == 'desc') ? sanitizeVal($request_data[$field], 'restricthtml') : $request_data[$field];
+			}
+		}
+		if (!empty($request_data['array_options']) && is_array($request_data['array_options'])) {
+			foreach ($request_data['array_options'] as $extrafieldKey => $extrafieldValue) {
+				$contractline->array_options[$extrafieldKey] = $extrafieldValue;
+			}
+		}
+
+		$updateRes = $contractline->update(DolibarrApiAccess::$user);
+		/** END SPÉ KN */
 
 		if ($updateRes > 0) {
 			if (getDolGlobalInt('API_CONTRAT_PUTLINE_OUTPUT_LINE_ONLY')) {
@@ -596,7 +635,11 @@ class Contracts extends DolibarrApi
 			}
 			return $this->_cleanObjectDatas($result);
 		} else {
-			throw new RestException(500, implode(';', $this->contract->errors));
+			/** START SPÉ KN - the error comes from the line, updated by ContratLigne::update() above */
+			// throw new RestException(500, implode(';', $this->contract->errors));
+			$errors = array_filter(array_unique(array_merge(array($contractline->error), $contractline->errors)));
+			throw new RestException(500, empty($errors) ? 'Error while updating the contract line' : implode(';', $errors));
+			/** END SPÉ KN */
 		}
 	}
 
