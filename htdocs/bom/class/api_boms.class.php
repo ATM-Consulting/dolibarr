@@ -301,6 +301,10 @@ class Boms extends DolibarrApi
 			throw new RestException(404, 'Bom not found');
 		}
 
+		if (!DolibarrApi::_checkAccessToResource('bom', $this->bom->id, 'bom_bom')) {
+			throw new RestException(403, 'Access not allowed for login '.DolibarrApiAccess::$user->login);
+		}
+
 		$result = $this->bom->validate(DolibarrApiAccess::$user, $notrigger);
 		if ($result == 0) {
 			throw new RestException(304, 'Error nothing done. May be object is already validated');
@@ -470,6 +474,16 @@ class Boms extends DolibarrApi
 
 		if (!DolibarrApi::_checkAccessToResource('bom_bom', $this->bom->id)) {
 			throw new RestException(403, 'Access not allowed for login '.DolibarrApiAccess::$user->login);
+		}
+
+		// BOM::updateLine() sets fk_bom to this BOM on whatever line it is given, so a line of
+		// another BOM must be refused here or it would be moved into this one.
+		$bomline = new BOMLine($this->db);
+		if ($bomline->fetch($lineid) <= 0) {
+			throw new RestException(404, 'BOM line not found');
+		}
+		if ($bomline->fk_bom != $this->bom->id) {
+			throw new RestException(403, 'Line does not belong to this BOM');
 		}
 
 		$request_data = (object) $request_data;

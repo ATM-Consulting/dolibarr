@@ -31,6 +31,8 @@ global $conf,$user,$langs,$db;
 //require_once 'PHPUnit/Autoload.php';
 require_once dirname(__FILE__).'/../../htdocs/master.inc.php';
 require_once dirname(__FILE__).'/../../htdocs/fourn/class/fournisseur.facture.class.php';
+require_once dirname(__FILE__).'/../../htdocs/fourn/class/fournisseur.facture-rec.class.php';
+require_once dirname(__FILE__).'/../../htdocs/fourn/class/paiementfourn.class.php';
 require_once dirname(__FILE__).'/CommonClassTest.class.php';
 
 if (empty($user->id)) {
@@ -147,6 +149,44 @@ class FactureFournisseurTest extends CommonClassTest
 	}
 
 	/**
+	 * Check the supplier payment reference at trigger time and after creation.
+	 *
+	 * @param	FactureFournisseur	$invoice	Validated supplier invoice
+	 * @return	void
+	 *
+	 * @depends testFactureFournisseurValid
+	 */
+	public function testSupplierPaymentCreateReference($invoice)
+	{
+		global $db, $user;
+
+		$triggerRef = null;
+		$payment = $this->createPartialMock(PaiementFourn::class, array('call_trigger'));
+		$payment->db = $db;
+		$payment->expects($this->once())->method('call_trigger')
+			->with('PAYMENT_SUPPLIER_CREATE', $user)
+			->willReturnCallback(function () use ($payment, &$triggerRef) {
+				$triggerRef = $payment->ref;
+				return 0;
+			});
+		$payment->datepaye = dol_now();
+		$payment->amounts = array($invoice->id => $invoice->total_ttc);
+		$payment->paiementid = dol_getIdFromCode($db, 'LIQ', 'c_paiement', 'code', 'id', 1);
+		$paymentid = $payment->create($user);
+		$this->assertGreaterThan(0, $paymentid, $payment->errorsToString());
+
+		try {
+			$storedPayment = new PaiementFourn($db);
+			$this->assertGreaterThan(0, $storedPayment->fetch($paymentid));
+			$this->assertNotEmpty($payment->ref);
+			$this->assertSame($storedPayment->ref, $payment->ref);
+			$this->assertSame($storedPayment->ref, $triggerRef);
+		} finally {
+			$payment->delete($user, 1);
+		}
+	}
+
+	/**
 	 * testFactureFournisseurOther
 	 *
 	 * @param	FactureFournisseur	$localobject		Supplier invoice
@@ -199,5 +239,34 @@ class FactureFournisseurTest extends CommonClassTest
 		print __METHOD__." id=".$id." result=".$result."\n";
 		$this->assertLessThan($result, 0, $localobject->errorsToString());
 		return $result;
+	}
+
+	/**
+	 * testFactureFournisseurRecGetNextDate
+	 *
+	 * @return	void
+	 */
+	public function testFactureFournisseurRecGetNextDate()
+	{
+		global $db;
+
+		$savtz = date_default_timezone_get();
+		date_default_timezone_set('Europe/Paris');
+
+		try {
+			$localobject = new FactureFournisseurRec($db);
+			$localobject->frequency = 1;
+			$localobject->unit_frequency = 'm';
+
+			// Midnight of the 1st after a month of 30 days is the last day of the previous month in UTC
+			foreach (array('2026-10-01' => '2026-11-01', '2026-12-01' => '2027-01-01', '2026-03-01' => '2026-04-01') as $day => $expected) {
+				$localobject->date_when = dol_stringtotime($day.' 00:00:00', 0);
+				$result = dol_print_date($localobject->getNextDate(), '%Y-%m-%d %H:%M:%S', 'tzserver');
+				print __METHOD__." day=".$day." result=".$result."\n";
+				$this->assertEquals($expected.' 00:00:00', $result);
+			}
+		} finally {
+			date_default_timezone_set($savtz);
+		}
 	}
 }
