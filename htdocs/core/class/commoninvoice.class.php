@@ -727,14 +727,20 @@ abstract class CommonInvoice extends CommonObject
 			if ($this instanceOf Facture) {
 				/* @var Facture $this */
 				// If sent by email, we refuse
-				if ((int) $this->email_sent_counter > 0) {
+				/**DEBUT SPECIFIQUE ATM DA029339**/
+				// Original core: if ((int) $this->email_sent_counter > 0) {
+				if ((int) $this->email_sent_counter > 0 && !getDolGlobalInt('INVOICE_CAN_BE_EDITED_OR_REMOVED_EVEN_IF_SENT_OR_PRINTED')) {
 					return -5;
 				}
+				/**FIN SPECIFIQUE ATM**/
 
 				// If printed, we refuse
-				if ((int) $this->pos_print_counter > 0) {
+				/**DEBUT SPECIFIQUE ATM DA029339**/
+				// Original core: if ((int) $this->pos_print_counter > 0) {
+				if ((int) $this->pos_print_counter > 0 && !getDolGlobalInt('INVOICE_CAN_BE_EDITED_OR_REMOVED_EVEN_IF_SENT_OR_PRINTED')) {
 					return -6;
 				}
+				/**FIN SPECIFIQUE ATM**/
 
 				include_once DOL_DOCUMENT_ROOT.'/blockedlog/lib/blockedlog.lib.php';
 				if (isALNERunningVersion()) {
@@ -837,14 +843,20 @@ abstract class CommonInvoice extends CommonObject
 			if ($this instanceOf Facture) {
 				/* @var Facture $this */
 				// If sent by email, we refuse
-				if ((int) $this->email_sent_counter > 0) {
+				/**DEBUT SPECIFIQUE ATM DA029339**/
+				// Original core: if ((int) $this->email_sent_counter > 0) {
+				if ((int) $this->email_sent_counter > 0 && !getDolGlobalInt('INVOICE_CAN_BE_EDITED_OR_REMOVED_EVEN_IF_SENT_OR_PRINTED')) {
 					return -5;
 				}
+				/**FIN SPECIFIQUE ATM**/
 
 				// If printed, we refuse
-				if ((int) $this->pos_print_counter > 0) {
+				/**DEBUT SPECIFIQUE ATM DA029339**/
+				// Original core: if ((int) $this->pos_print_counter > 0) {
+				if ((int) $this->pos_print_counter > 0 && !getDolGlobalInt('INVOICE_CAN_BE_EDITED_OR_REMOVED_EVEN_IF_SENT_OR_PRINTED')) {
 					return -6;
 				}
+				/**FIN SPECIFIQUE ATM**/
 
 				include_once DOL_DOCUMENT_ROOT.'/blockedlog/lib/blockedlog.lib.php';
 				if (isALNERunningVersion()) {

@@ -6,6 +6,14 @@ Every entry below lives in a core file, so it is overwritten by each core
 upgrade and MUST be re-applied until the matching upstream pull request lands.
 Check this file after every upgrade.
 
+## 23.0 - 11/12/2026
+
+- FIX : DA029339 - hidden option `INVOICE_CAN_BE_EDITED_OR_REMOVED_EVEN_IF_SENT_OR_PRINTED`
+  lets an invoice already sent by email or printed be set back to draft or deleted.
+  Backport of the upstream fix (Dolibarr PR 42535 on develop, PR 44247 for 23.0).
+
+  File: `htdocs/core/class/commoninvoice.class.php`
+
 ## 23.0 - 31/08/2026
 
 - FIX : situation invoice margin — prorate the buy price by `situation_percent`
