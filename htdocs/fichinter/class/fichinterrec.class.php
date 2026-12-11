@@ -519,11 +519,14 @@ class FichinterRec extends Fichinter
 				$txtva = price2num($txtva); // $txtva can have format '5.0(XXX)' or '5'
 			}
 
-			if ($price_base_type == 'HT') {
+			/**DEBUT SPECIFIQUE ATM DA029330**/
+			// Original core: if ($price_base_type == 'HT') {
+			if ($price_base_type != 'TTC') {
 				$pu = $pu_ht;
 			} else {
 				$pu = $pu_ttc;
 			}
+			/**FIN SPECIFIQUE ATM**/
 
 			// Calcul du total TTC et de la TVA pour la ligne a partir de
 			// qty, pu, remise_percent et txtva

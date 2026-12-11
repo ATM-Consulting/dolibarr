@@ -1025,11 +1025,14 @@ class FactureRec extends CommonInvoice
 			$info_bits = 0;
 		}
 
-		if ($price_base_type == 'HT') {
+		/**DEBUT SPECIFIQUE ATM DA029330**/
+		// Original core: if ($price_base_type == 'HT') {
+		if ($price_base_type != 'TTC') {
 			$pu = $pu_ht;
 		} else {
 			$pu = $pu_ttc;
 		}
+		/**FIN SPECIFIQUE ATM**/
 
 		// Calcul du total TTC et de la TVA pour la ligne a partir de
 		// qty, pu, remise_percent et txtva
@@ -1239,11 +1242,14 @@ class FactureRec extends CommonInvoice
 			$this->multicurrency_total_ttc = 0;
 		}
 
-		if ($price_base_type == 'HT') {
+		/**DEBUT SPECIFIQUE ATM DA029330**/
+		// Original core: if ($price_base_type == 'HT') {
+		if ($price_base_type != 'TTC') {
 			$pu = $pu_ht;
 		} else {
 			$pu = $pu_ttc;
 		}
+		/**FIN SPECIFIQUE ATM**/
 
 		// Calculate total with, without tax and tax from qty, pu, remise_percent and txtva
 		// TRES IMPORTANT: C'est au moment de l'insertion ligne qu'on doit stocker
