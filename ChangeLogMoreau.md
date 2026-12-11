@@ -1,0 +1,1 @@
+- FIX : DA029330 - Un prix unitaire HT saisi sur un produit dont la base de prix est vide n'est plus enregistré majoré de la TVA (commandes, propositions, factures, contrats, commandes et propositions fournisseur, modèles de facture et d'intervention)
