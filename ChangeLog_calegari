@@ -13,6 +13,7 @@ Check this file after every upgrade.
   Backport of the upstream fix (Dolibarr PR 42535 on develop, PR 44247 for 23.0).
 
   File: `htdocs/core/class/commoninvoice.class.php`
+  PR: https://github.com/ATM-Consulting/dolibarr/pull/893
 
 ## 23.0 - 31/08/2026
 
