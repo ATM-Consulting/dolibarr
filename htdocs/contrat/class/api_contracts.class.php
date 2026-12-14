@@ -130,9 +130,11 @@ class Contracts extends DolibarrApi
 		// case of external user, $thirdparty_ids param is ignored and replaced by user's socid
 		$socids = DolibarrApiAccess::$user->socid ?: $thirdparty_ids;
 
-		// If the internal user must only see his customers, force searching by him
+		// If the internal user must only see his customers, force searching by him.
+		// The filter also applies when the caller provides thirdparty_ids, so the requested
+		// thirdparties are intersected with the customers of the sale representative.
 		$search_sale = 0;
-		if (!DolibarrApiAccess::$user->hasRight('societe', 'client', 'voir') && !$socids) {
+		if (!DolibarrApiAccess::$user->socid && !DolibarrApiAccess::$user->hasRight('societe', 'client', 'voir')) {
 			$search_sale = DolibarrApiAccess::$user->id;
 		}
 
@@ -480,6 +482,8 @@ class Contracts extends DolibarrApi
 			throw new RestException(403, 'Line does not belong to this contract');
 		}
 
+		/** START SPÉ KN - only the fields sent are changed, as on v17: a field left out of the body keeps its value */
+		/*
 		$request_data = (object) $request_data;
 
 		$request_data->desc = sanitizeVal($request_data->desc, 'restricthtml');
@@ -505,6 +509,43 @@ class Contracts extends DolibarrApi
 			$request_data->array_options,
 			$request_data->fk_unit
 		);
+		*/
+		$request_data = (array) $request_data;
+
+		$contractline->oldcopy = dol_clone($contractline, 2);
+
+		$fieldsToProperties = array(
+			'desc' => 'description',
+			'label' => 'label',
+			'subprice' => 'subprice',
+			'qty' => 'qty',
+			'remise_percent' => 'remise_percent',
+			'date_start' => 'date_start',
+			'date_end' => 'date_end',
+			'date_start_real' => 'date_start_real',
+			'date_end_real' => 'date_end_real',
+			'tva_tx' => 'tva_tx',
+			'localtax1_tx' => 'localtax1_tx',
+			'localtax2_tx' => 'localtax2_tx',
+			'info_bits' => 'info_bits',
+			'fk_fourn_price' => 'fk_fournprice',
+			'pa_ht' => 'pa_ht',
+			'fk_unit' => 'fk_unit',
+			'rang' => 'rang',
+		);
+		foreach ($fieldsToProperties as $field => $property) {
+			if (array_key_exists($field, $request_data)) {
+				$contractline->$property = ($field == 'desc') ? sanitizeVal($request_data[$field], 'restricthtml') : $request_data[$field];
+			}
+		}
+		if (!empty($request_data['array_options']) && is_array($request_data['array_options'])) {
+			foreach ($request_data['array_options'] as $extrafieldKey => $extrafieldValue) {
+				$contractline->array_options[$extrafieldKey] = $extrafieldValue;
+			}
+		}
+
+		$updateRes = $contractline->update(DolibarrApiAccess::$user);
+		/** END SPÉ KN */
 
 		if ($updateRes > 0) {
 			if (getDolGlobalInt('API_CONTRAT_PUTLINE_OUTPUT_LINE_ONLY')) {
@@ -596,7 +637,11 @@ class Contracts extends DolibarrApi
 			}
 			return $this->_cleanObjectDatas($result);
 		} else {
-			throw new RestException(500, implode(';', $this->contract->errors));
+			/** START SPÉ KN - the error comes from the line, updated by ContratLigne::update() above */
+			// throw new RestException(500, implode(';', $this->contract->errors));
+			$errors = array_filter(array_unique(array_merge(array($contractline->error), $contractline->errors)));
+			throw new RestException(500, empty($errors) ? 'Error while updating the contract line' : implode(';', $errors));
+			/** END SPÉ KN */
 		}
 	}
 
@@ -606,15 +651,16 @@ class Contracts extends DolibarrApi
 	 * @param int		$id             Id of contract to activate
 	 * @param int		$lineid         Id of line to activate
 	 * @param string	$datestart		{@from body}  Date start        {@type timestamp}
-	 * @param string    $dateend		{@from body}  Date end          {@type timestamp}
+	 * @param string    $dateend		{@from body}  Date end, the current planned end date of the line is kept if omitted          {@type timestamp}
 	 * @param string    $comment		{@from body}  Comment
 	 *
 	 * @url	PUT {id}/lines/{lineid}/activate
 	 *
-	 * @return Object|bool
+	 * @return Object
 	 *
 	 * @throws RestException 403 Access denied
 	 * @throws RestException 404 Not found
+	 * @throws RestException 500 Error when activating the line
 	 */
 	public function activateLine($id, $lineid, $datestart, $dateend = null, $comment = null)
 	{
@@ -631,6 +677,20 @@ class Contracts extends DolibarrApi
 			throw new RestException(403, 'Access to this contract is not allowed for login '.DolibarrApiAccess::$user->login);
 		}
 
+		$contractline = new ContratLigne($this->db);
+		// ContratLigne::fetch() also returns 1 when no line is found, so the id must be checked too
+		if ($contractline->fetch($lineid) <= 0 || empty($contractline->id)) {
+			throw new RestException(404, 'Contract line not found');
+		}
+		if ($contractline->fk_contrat != $this->contract->id) {
+			throw new RestException(403, 'Line does not belong to this contract');
+		}
+
+		// Without a new end date, pass the current one: null would erase it, and -1 would not refresh denormalized_lower_planned_end_date of the contract
+		if ($dateend === null || $dateend === '') {
+			$dateend = $contractline->date_end;
+		}
+
 		$updateRes = $this->contract->active_line(DolibarrApiAccess::$user, $lineid, (int) $datestart, $dateend, $comment);
 
 		if ($updateRes > 0) {
@@ -639,23 +699,24 @@ class Contracts extends DolibarrApi
 			return $this->_cleanObjectDatas($result);
 		}
 
-		return false;
+		throw new RestException(500, 'Error when activating contract line: '.$this->contract->errorsToString());
 	}
 
 	/**
 	 * Unactivate a service line of a given contract
 	 *
-	 * @param int		$id             Id of contract to activate
-	 * @param int		$lineid         Id of line to activate
-	 * @param string	$datestart		{@from body}  Date start        {@type timestamp}
+	 * @param int		$id             Id of contract
+	 * @param int		$lineid         Id of line to unactivate
+	 * @param string	$datestart		{@from body}  Date the line is closed (real end date)        {@type timestamp}
 	 * @param string    $comment		{@from body}  Comment
 	 *
 	 * @url	PUT {id}/lines/{lineid}/unactivate
 	 *
-	 * @return Object|bool
+	 * @return Object
 	 *
 	 * @throws RestException 403 Access denied
 	 * @throws RestException 404 Not found
+	 * @throws RestException 500 Error when unactivating the line
 	 */
 	public function unactivateLine($id, $lineid, $datestart, $comment = null)
 	{
@@ -672,6 +733,15 @@ class Contracts extends DolibarrApi
 			throw new RestException(403, 'Access to this contract is not allowed for login '.DolibarrApiAccess::$user->login);
 		}
 
+		$contractline = new ContratLigne($this->db);
+		// ContratLigne::fetch() also returns 1 when no line is found, so the id must be checked too
+		if ($contractline->fetch($lineid) <= 0 || empty($contractline->id)) {
+			throw new RestException(404, 'Contract line not found');
+		}
+		if ($contractline->fk_contrat != $this->contract->id) {
+			throw new RestException(403, 'Line does not belong to this contract');
+		}
+
 		$updateRes = $this->contract->close_line(DolibarrApiAccess::$user, $lineid, (int) $datestart, $comment);
 
 		if ($updateRes > 0) {
@@ -680,7 +750,7 @@ class Contracts extends DolibarrApi
 			return $this->_cleanObjectDatas($result);
 		}
 
-		return false;
+		throw new RestException(500, 'Error when unactivating contract line: '.$this->contract->errorsToString());
 	}
 
 	/**
