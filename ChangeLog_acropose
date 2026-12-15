@@ -1,4 +1,6 @@
 ***** ChangeLog for 22.0.4 compared to 22.0.4_acropose *****
+- FIX: DA029362 - Inventaire : plusieurs personnes peuvent enregistrer la même page sans écraser leurs saisies ; envoi refusé s'il dépasse la limite de champs du serveur - https://github.com/ATM-Consulting/dolibarr/pull/898 - **15/12/2026**
+- FIX: DA029362 - Inventaire : le tri ne s'allonge plus à chaque enregistrement (repris de Dolibarr #42432) - https://github.com/ATM-Consulting/dolibarr/pull/898 - **15/12/2026**
 - FIX: Cast int param selected if neccessary selectMeasuringUnits()  - **30/01/2026**
 - FIX: Display TVA in shipping frame - **22/01/2026**
 - FIX : Add FACTURE_ENABLE_NEGATIVE_LINES in check pricemin  - **27/02/2026**
