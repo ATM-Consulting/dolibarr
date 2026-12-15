@@ -1,0 +1,1 @@
+- FIX DA029365 Pasted content with a large image (over about 1 MB) was saved empty in notes and event descriptions

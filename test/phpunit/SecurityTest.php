@@ -841,6 +841,12 @@ class SecurityTest extends PHPUnit\Framework\TestCase
 		$decodedstring = dol_string_onlythesehtmltags($stringtotest, 1, 1, 1, 0, array(), 1);
 		$this->assertEquals('text <link href="aaa"> text', $decodedstring, 'Function did not sanitize correclty with test 4b');
 
+		/**DEBUT SPECIFIQUE ATM DA029365**/
+		$hugeimage = '<img class="big" src="data:image/png;base64,'.str_repeat('A', 2000000).'">';
+		$decodedstring = dol_string_onlythesehtmltags('<p class="x">text class=foo</p>'.$hugeimage, 1, 1, 1);
+		$this->assertEquals('<p>text class=foo</p>'.str_replace(' class="big"', '', $hugeimage), $decodedstring, 'Content with a huge tag must not be emptied');
+		/**FIN SPECIFIQUE ATM**/
+
 		return 0;
 	}
 
