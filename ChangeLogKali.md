@@ -20,6 +20,7 @@ PR#42764 - API contracts: activate a line answers 404/403 for an unknown or fore
 PR#42832 - API contracts: unactivate a line answers 404/403 for an unknown or foreign line and 500 with the errors on failure (T250214)
 PR#44207 - Password reset email is no longer sent to a disabled user (T260284)
 PR#43100 - Accountancy code can't be saved on a thirdparty whose customer/supplier code uses an old numbering mask (T260273)
+PR#43346 - New option TICKET_DISABLE_MAIL_ASSIGNED to not send the native assignment email to the assigned user (T260270)
 
 
 ## SPÉ KOESIO 
