@@ -580,14 +580,27 @@ class Tickets extends DolibarrApi
 		return $this->ticket->id;
 	}
 
+	/** START BACKPORT KN : https://github.com/Dolibarr/dolibarr/pull/43000 https://github.com/Dolibarr/dolibarr/pull/43496 (PUT refuses status/assignment changes and closed tickets) */
 	/**
 	 * Update ticket
+	 *
+	 * The thirdparty can be given with socid or fk_soc. The status and the assigned
+	 * user can not be changed here: use the close and assign requests. The id, entity,
+	 * ref, track id, author and dates set by core are ignored.
+	 *
+	 * @since	8.0.0	Initial implementation
 	 *
 	 * @param 	int   	$id             	Id of ticket to update
 	 * @param 	array 	$request_data   	Data
 	 * @phan-param ?array<string,string> $request_data
 	 * @phpstan-param ?array<string,string> $request_data
 	 * @return 	Object						Updated object
+	 *
+	 * @throws	RestException	400 socid and fk_soc are different, or status or assigned user changed
+	 * @throws	RestException	403 Not allowed
+	 * @throws	RestException	404 Ticket or thirdparty not found
+	 * @throws	RestException	409 Ticket is closed or canceled
+	 * @throws	RestException	500 Error when updating
 	 */
 	public function put($id, $request_data = null)
 	{
@@ -595,8 +608,7 @@ class Tickets extends DolibarrApi
 			throw new RestException(403);
 		}
 
-		$result = $this->ticket->fetch($id);
-		if (!$result) {
+		if ($this->ticket->fetch((int) $id) <= 0) {
 			throw new RestException(404, 'Ticket not found');
 		}
 
@@ -604,8 +616,47 @@ class Tickets extends DolibarrApi
 			throw new RestException(403, 'Access not allowed for login '.DolibarrApiAccess::$user->login);
 		}
 
+		// Like the ticket card, a closed or canceled ticket can not be edited
+		if (in_array((int) $this->ticket->status, array(Ticket::STATUS_CLOSED, Ticket::STATUS_CANCELED), true)) {
+			throw new RestException(409, 'Ticket is closed or canceled');
+		}
+
+		if (!is_array($request_data)) {
+			$request_data = array();
+		}
+
+		// Status and assignment have their own routes, which run the checks, the triggers and the contact update
+		foreach (array('status', 'fk_statut', 'statut') as $field) {
+			if (isset($request_data[$field]) && (int) $request_data[$field] != (int) $this->ticket->status) {
+				throw new RestException(400, 'The status can not be changed with this request, use POST /tickets/{id}/close or POST /tickets/{id}/assign');
+			}
+		}
+		if (isset($request_data['fk_user_assign']) && (int) $request_data['fk_user_assign'] != (int) $this->ticket->fk_user_assign) {
+			throw new RestException(400, 'The assigned user can not be changed with this request, use POST /tickets/{id}/assign');
+		}
+
+		// Fields that are set by core and must not be changed
+		foreach (array('id', 'entity', 'ref', 'track_id', 'fk_user_create', 'datec', 'date_creation', 'date_close', 'status', 'fk_statut', 'statut', 'fk_user_assign') as $field) {
+			unset($request_data[$field]);
+		}
+
+		// The thirdparty can be given with socid or fk_soc, but only fk_soc is saved by update()
+		$socid = null;
+		if (isset($request_data['socid']) || isset($request_data['fk_soc'])) {
+			$socid = (int) ($request_data['socid'] ?? $request_data['fk_soc']);
+			if (isset($request_data['socid'], $request_data['fk_soc']) && (int) $request_data['socid'] != (int) $request_data['fk_soc']) {
+				throw new RestException(400, 'socid='.((int) $request_data['socid']).' and fk_soc='.((int) $request_data['fk_soc']).' must not be different');
+			}
+			$socid = max($socid, 0);
+		}
+		unset($request_data['socid'], $request_data['fk_soc']);
+
+		// Same as the ticket card: an external user can not change the thirdparty of a ticket
+		if ($socid !== null && DolibarrApiAccess::$user->socid > 0 && $socid != (int) $this->ticket->fk_soc) {
+			throw new RestException(403, 'Changing the thirdparty of a ticket is not allowed for login '.DolibarrApiAccess::$user->login);
+		}
+
 		// Check thirdparty validity
-		$socid = (int) ($request_data['socid'] ?? 0);
 		if ($socid > 0) {
 			$thirdpartytmp = new Societe($this->db);
 			$thirdparty_result = $thirdpartytmp->fetch($socid);
@@ -617,6 +668,10 @@ class Tickets extends DolibarrApi
 			}
 		}
 
+		/** START BACKPORT KN : https://github.com/Dolibarr/dolibarr/pull/44236 (PUT sets oldcopy before update) */
+		$this->ticket->oldcopy = dol_clone($this->ticket, 2);  // @phan-suppress-current-line PhanTypeMismatchProperty
+		/** END BACKPORT KN */
+
 		foreach ($request_data as $field => $value) {
 			if ($field === 'caller') {
 				// Add a mention of caller so on trigger called after action, we can filter to avoid a loop if we try to sync back again with the caller
@@ -624,9 +679,6 @@ class Tickets extends DolibarrApi
 				continue;
 			}
 
-			if ($field == 'id') {
-				continue;
-			}
 			if ($field == 'array_options' && is_array($value)) {
 				foreach ($value as $index => $val) {
 					$this->ticket->array_options[$index] = $this->_checkValExtrafieldsForAPI($index, $val, $this->ticket);
@@ -636,13 +688,145 @@ class Tickets extends DolibarrApi
 
 			$this->ticket->$field = $this->_checkValForAPI($field, $value, $this->ticket);
 		}
+		if ($socid !== null) {
+			$this->ticket->fk_soc = $socid;
+			$this->ticket->socid = $socid;
+		}
 
 		if ($this->ticket->update(DolibarrApiAccess::$user) > 0) {
 			return $this->get($id);
 		} else {
-			throw new RestException(500, $this->ticket->error);
+			throw new RestException(500, $this->ticket->errorsToString());
 		}
 	}
+	/** END BACKPORT KN */
+
+	/** START BACKPORT KN : https://github.com/Dolibarr/dolibarr/pull/42068 https://github.com/Dolibarr/dolibarr/pull/43495 (routes POST {id}/close and POST {id}/assign) */
+	/**
+	 * Close a ticket, or cancel it
+	 *
+	 * Same as the Close and Abandon buttons of the ticket card: the status, the
+	 * closing date and the progress are set by core, and the TICKET_CLOSE trigger
+	 * runs (notifications, linked interventions).
+	 *
+	 * @since	25.0.0	Initial implementation
+	 *
+	 * @param	int		$id			Ticket ID
+	 * @param	int		$cancel		1 to cancel (abandon) the ticket instead of closing it
+	 * @return	Object				Ticket after the change
+	 *
+	 * @url POST {id}/close
+	 *
+	 * @throws	RestException	403 Not allowed
+	 * @throws	RestException	404 Ticket not found
+	 * @throws	RestException	409 Ticket already closed or canceled
+	 * @throws	RestException	500 Error when closing
+	 */
+	public function close($id, $cancel = 0)
+	{
+		if (!$this->canManage()) {
+			throw new RestException(403);
+		}
+		if ($this->ticket->fetch((int) $id) <= 0) {
+			throw new RestException(404, 'Ticket not found');
+		}
+		if (!DolibarrApi::_checkAccessToResource('ticket', $this->ticket->id)) {
+			throw new RestException(403, 'Access not allowed for login '.DolibarrApiAccess::$user->login);
+		}
+		if (in_array((int) $this->ticket->status, array(Ticket::STATUS_CLOSED, Ticket::STATUS_CANCELED), true)) {
+			throw new RestException(409, 'Ticket is already closed or canceled');
+		}
+		if ($this->ticket->close(DolibarrApiAccess::$user, $cancel ? 1 : 0) <= 0) {
+			throw new RestException(500, 'Error when closing the ticket: '.$this->ticket->errorsToString());
+		}
+
+		return $this->get((int) $id);
+	}
+
+	/**
+	 * Assign a ticket to a user, or unassign it
+	 *
+	 * Same as the assignment of the ticket card: the status follows the
+	 * assignment, the TICKET_ASSIGNED trigger runs (notification of the user) and
+	 * the internal "SUPPORTTEC" contact of the ticket becomes the assigned user.
+	 *
+	 * @since	25.0.0	Initial implementation
+	 *
+	 * @param	int		$id					Ticket ID
+	 * @param	int		$fk_user_assign		Rowid of an active user, 0 to unassign
+	 * @return	Object						Ticket after the change
+	 *
+	 * @url POST {id}/assign
+	 *
+	 * @throws	RestException	400 Unknown or inactive user
+	 * @throws	RestException	403 Not allowed
+	 * @throws	RestException	404 Ticket not found
+	 * @throws	RestException	409 Ticket closed or canceled
+	 * @throws	RestException	500 Error when assigning
+	 */
+	public function assign($id, $fk_user_assign = 0)
+	{
+		if (!$this->canManage()) {
+			throw new RestException(403);
+		}
+		if ($this->ticket->fetch((int) $id) <= 0) {
+			throw new RestException(404, 'Ticket not found');
+		}
+		if (!DolibarrApi::_checkAccessToResource('ticket', $this->ticket->id)) {
+			throw new RestException(403, 'Access not allowed for login '.DolibarrApiAccess::$user->login);
+		}
+		// As on the card, a closed or canceled ticket can not be assigned (assignUser() would reopen it).
+		if (in_array((int) $this->ticket->status, array(Ticket::STATUS_CLOSED, Ticket::STATUS_CANCELED), true)) {
+			throw new RestException(409, 'Ticket is closed or canceled');
+		}
+		$fk_user_assign = (int) $fk_user_assign;
+		if ($fk_user_assign > 0) {
+			$assignee = new User($this->db);
+			if ($assignee->fetch($fk_user_assign) <= 0 || (int) $assignee->status !== 1) {
+				throw new RestException(400, 'User '.$fk_user_assign.' not found or not active');
+			}
+		}
+
+		$previous = (int) $this->ticket->fk_user_assign;
+		$this->db->begin();
+		$error = 0;
+		if ($this->ticket->assignUser(DolibarrApiAccess::$user, $fk_user_assign) < 0) {
+			$error++;
+		}
+		// The internal support contact follows the assignment, as on the card.
+		if (!$error && $previous > 0) {
+			foreach ($this->ticket->listeContact(-1, 'internal', 0, 'SUPPORTTEC') as $contact) {
+				if ((int) $contact['id'] !== $fk_user_assign && $this->ticket->delete_contact($contact['rowid']) < 0) {
+					$error++;
+				}
+			}
+		}
+		if (!$error && $fk_user_assign > 0 && $fk_user_assign !== $previous && $this->ticket->add_contact($fk_user_assign, 'SUPPORTTEC', 'internal') < 0) {
+			$error++;
+		}
+		if ($error) {
+			$this->db->rollback();
+			throw new RestException(500, 'Error when assigning the ticket: '.$this->ticket->errorsToString());
+		}
+		$this->db->commit();
+
+		return $this->get((int) $id);
+	}
+
+	/**
+	 * Whether the API user may close and assign tickets, as on the ticket card.
+	 *
+	 * @return bool
+	 */
+	private function canManage()
+	{
+		if (getDolGlobalString('MAIN_USE_ADVANCED_PERMS')) {
+			return (bool) DolibarrApiAccess::$user->hasRight('ticket', 'manage_advance');
+		}
+
+		return (bool) DolibarrApiAccess::$user->hasRight('ticket', 'write');
+	}
+	/** END BACKPORT KN */
 
 	/**
 	 * Delete ticket
