@@ -1467,7 +1467,8 @@ abstract class CommonObject
 		// phpcs:enable
 		$contacts = $objFrom->liste_contact(-1, $source);
 		foreach ($contacts as $contact) {
-			if ($this->add_contact($contact['id'], $contact['fk_c_type_contact'], $contact['source']) < 0) {
+			// Type code, not id: the type id belongs to the source element and is wrong on another element type
+			if ($this->add_contact($contact['id'], $contact['code'], $contact['source']) < 0) {
 				return -1;
 			}
 		}
@@ -3884,7 +3885,7 @@ abstract class CommonObject
 		if ($absqty < (float) $packaging) {
 			return $sign * (float) $packaging;
 		}
-		if ((float) price2num(fmod($absqty, (float) $packaging), 'MS')) {
+		if ((float) price2num($absqty - round($absqty / (float) $packaging) * (float) $packaging, 'MS') != 0) {	// Not a multiple of the packaging (do not use fmod, it fails with decimal packaging)
 			$coeff = intval($absqty / (float) $packaging) + 1;
 			return $sign * (float) price2num((float) $packaging * $coeff, 'MS');
 		}
@@ -7224,13 +7225,33 @@ abstract class CommonObject
 							if (is_object($obj)) {
 								$objectId = $obj->rowid;
 								$res = 1;
-							} else {
+							}
+							// BEGIN SPE KOESIO: T260197 - upstream returns -1 when the id cannot be
+							// resolved. We cannot afford that failure here: the fk_last_invoice extrafield
+							// of a contract line points either to llx_facture or to llx_facture_fourn, and
+							// LightFactureDispatcher can only tell them apart when the $object global holds
+							// the contract, i.e. on the contract card. Anywhere else a supplier invoice id
+							// is looked up in llx_facture and not found, so returning -1 would break every
+							// ContratLigne::update() coming from the API or from a script. We leave the
+							// column untouched instead, which keeps the value that was already stored.
+							elseif ($obj === 0) {
+								$res = 0;
+							}
+							// END SPE KOESIO: T260197
+							else {
 								$res = -1;
 							}
 
 							if ($res > 0) {
 								$new_array_options[$key] = $objectId;
-							} else {
+							}
+							// BEGIN SPE KOESIO: T260197 - dropping the key excludes the column from the
+							// UPDATE built below, so its stored value survives.
+							elseif ($res === 0) {
+								unset($new_array_options[$key]);
+							}
+							// END SPE KOESIO: T260197
+							else {
 								$this->error = "Id/Ref '".$value."' for object '".$object->element."' not found";
 								return -1;
 							}
@@ -10211,7 +10232,7 @@ abstract class CommonObject
 						$result = $productFournisseur->find_min_price_product_fournisseur($fk_product);
 					}
 					if ($result > 0) {
-						$buyPrice = $productFournisseur->fourn_unitprice;
+						$buyPrice = $productFournisseur->fourn_unitprice_with_discount;
 					} elseif ($result < 0) {
 						$this->errors[] = $productFournisseur->error;
 						return -2;
@@ -10927,7 +10948,7 @@ abstract class CommonObject
 
 		if (array_key_exists('date_creation', $fieldvalues) && empty($fieldvalues['date_creation'])) {
 			$fieldvalues['date_creation'] = $this->db->idate($now);
-			$this->date_creation = $this->db->idate($now);
+			$this->date_creation = $now;
 		}
 		// For backward compatibility, if a property ->fk_user_creat exists and not filled.
 		if (array_key_exists('fk_user_creat', $fieldvalues) && !($fieldvalues['fk_user_creat'] > 0)) {
@@ -11047,7 +11068,8 @@ abstract class CommonObject
 				if ($resqlupdate === false) {
 					$error++;
 					$this->errors[] = $this->db->lasterror();
-				} else {
+				} elseif ((string) $this->ref === '' || $this->ref === '(PROV)') {
+					// Same condition as the WHERE above: an object created with its final ref keeps it in memory too
 					$this->ref = '(PROV'.$this->id.')';
 				}
 			}
