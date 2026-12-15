@@ -580,7 +580,7 @@ class Tickets extends DolibarrApi
 		return $this->ticket->id;
 	}
 
-	/** START BACKPORT KN : https://github.com/Dolibarr/dolibarr/pull/43000 https://github.com/Dolibarr/dolibarr/pull/43496 (PUT refuses status/assignment changes and closed tickets) */
+	// BACKPORT V25 START - PR #43000 #43496 - PUT refuses status/assignment changes and closed tickets
 	/**
 	 * Update ticket
 	 *
@@ -668,9 +668,9 @@ class Tickets extends DolibarrApi
 			}
 		}
 
-		/** START BACKPORT KN : https://github.com/Dolibarr/dolibarr/pull/44236 (PUT sets oldcopy before update) */
+		// BACKPORT V25 START - PR #44236 - PUT sets oldcopy before update
 		$this->ticket->oldcopy = dol_clone($this->ticket, 2);  // @phan-suppress-current-line PhanTypeMismatchProperty
-		/** END BACKPORT KN */
+		// BACKPORT V25 END - PR #44236
 
 		foreach ($request_data as $field => $value) {
 			if ($field === 'caller') {
@@ -699,9 +699,9 @@ class Tickets extends DolibarrApi
 			throw new RestException(500, $this->ticket->errorsToString());
 		}
 	}
-	/** END BACKPORT KN */
+	// BACKPORT V25 END - PR #43000 #43496
 
-	/** START BACKPORT KN : https://github.com/Dolibarr/dolibarr/pull/42068 https://github.com/Dolibarr/dolibarr/pull/43495 (routes POST {id}/close and POST {id}/assign) */
+	// BACKPORT V25 START - PR #42068 #43495 - routes POST {id}/close and POST {id}/assign
 	/**
 	 * Close a ticket, or cancel it
 	 *
@@ -826,7 +826,7 @@ class Tickets extends DolibarrApi
 
 		return (bool) DolibarrApiAccess::$user->hasRight('ticket', 'write');
 	}
-	/** END BACKPORT KN */
+	// BACKPORT V25 END - PR #42068 #43495
 
 	/**
 	 * Delete ticket
