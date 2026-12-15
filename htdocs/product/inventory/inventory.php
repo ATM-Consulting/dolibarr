@@ -291,6 +291,16 @@ if (empty($reshook)) {
 		$action = '';
 	}
 
+	/**DEBUT SPECIFIQUE ATM DA029362**/
+	// PHP silently drops the POST fields beyond max_input_vars: saving would then write a truncated page.
+	$maxinputvars = (int) ini_get('max_input_vars');
+	if ($action == 'updateinventorylines' && $maxinputvars > 0 && count($_POST, COUNT_RECURSIVE) >= $maxinputvars) {
+		$langs->load("errors");
+		setEventMessages($langs->trans("ErrorTooManyLinesToProcessPleaseUseAMoreSelectiveFilter"), null, 'errors');
+		$action = '';
+	}
+	/**FIN SPECIFIQUE ATM**/
+
 	// Save quantity found during inventory (when we click on Save button on inventory page)
 	if ($action == 'updateinventorylines' && $permissiontoupdatestock) {
 		$sql = 'SELECT id.rowid, id.datec as date_creation, id.tms as date_modification, id.fk_inventory, id.fk_warehouse,';
@@ -300,10 +310,10 @@ if (empty($reshook)) {
 		$sql .= ' LEFT JOIN ' . $db->prefix() . 'entrepot as e ON id.fk_warehouse = e.rowid';
 		$sql .= ' WHERE id.fk_inventory = '.((int) $object->id);
 		/**DEBUT SPECIFIQUE ATM DA029362**/
+		// Every posted line is saved, wherever lines added or deleted by other users moved it in the pages.
 		// Original core: $sql .= $db->order($sortfield, $sortorder);
-		$sql .= $db->order($sortfieldforsql, $sortorderforsql);
+		// Original core: $sql .= $db->plimit($limit, $offset);
 		/**FIN SPECIFIQUE ATM**/
-		$sql .= $db->plimit($limit, $offset);
 
 		$db->begin();
 
@@ -345,6 +355,16 @@ if (empty($reshook)) {
 						$resultupdate = $inventoryline->update($user);
 					}
 				}
+				/**DEBUT SPECIFIQUE ATM DA029362**/
+				if (!GETPOSTISSET('id_'.$lineid) && GETPOSTISSET('realpmp_'.$lineid)) {
+					$result = $inventoryline->fetch($lineid);
+					if ($result > 0) {
+						$inventoryline->pmp_real = price2num(GETPOST('realpmp_'.$lineid, 'alpha'), 'MS');
+						$inventoryline->pmp_expected = price2num(GETPOST('expectedpmp_'.$lineid, 'alpha'), 'MS');
+						$resultupdate = $inventoryline->update($user);
+					}
+				}
+				/**FIN SPECIFIQUE ATM**/
 
 				if ($result < 0 || $resultupdate < 0) {
 					$error++;
@@ -368,6 +388,9 @@ if (empty($reshook)) {
 
 		if (!$error) {
 			$db->commit();
+			/**DEBUT SPECIFIQUE ATM DA029362**/
+			$inventorylinessaved = true;
+			/**FIN SPECIFIQUE ATM**/
 		} else {
 			$db->rollback();
 		}
@@ -950,6 +973,39 @@ print 'jQuery(document).ready(function() {
 		return false;	/* disable submit */
 	});
 });';
+/**DEBUT SPECIFIQUE ATM DA029362**/
+// Only the lines changed since display are sent: an unchanged line would overwrite what another user saved meanwhile.
+print '
+function inventoryUnchangedLineInputs() {
+	const inputs = [];
+	$("#formrecord input.realqty[type=text]").each(function () {
+		const row = $(this).closest("tr");
+		/* Compared with the database value: after a refused save, the page shows the typed value, which must be sent again. */
+		const qtyChanged = this.value !== ($(this).attr("data-dbvalue") ?? this.defaultValue);
+		const pmpChanged = row.find("input[name^=realpmp_]").filter(function () {
+			return this.value !== this.defaultValue;
+		}).length > 0;
+		if (!qtyChanged) {
+			inputs.push(this);
+		}
+		if (!qtyChanged && !pmpChanged) {
+			inputs.push(...row.find("input[name]").not(this).not(":disabled").get());
+		}
+	});
+	return $(inputs);
+}
+function inventoryChangedLinesData() {
+	return $("#formrecord").find(":input").not(inventoryUnchangedLineInputs()).serialize();
+}
+jQuery(document).ready(function() {
+	$("#formrecord").on("submit", function () {
+		inventoryUnchangedLineInputs().addClass("inventoryunchanged").prop("disabled", true);
+	});
+	$(window).on("pageshow", function () {
+		$("#formrecord input.inventoryunchanged").removeClass("inventoryunchanged").prop("disabled", false);
+	});
+});';
+/**FIN SPECIFIQUE ATM**/
 print '</script>';
 
 print '<div class="fichecenter">';
@@ -1179,7 +1235,10 @@ if ($resql) {
 
 		// Real quantity
 		if ($object->status == $object::STATUS_DRAFT || $object->status == $object::STATUS_VALIDATED) {
-			$qty_view = GETPOST("id_".$obj->rowid) && price2num(GETPOST("id_".$obj->rowid), 'MS') >= 0 ? GETPOST("id_".$obj->rowid) : $obj->qty_view;
+			/**DEBUT SPECIFIQUE ATM DA029362**/
+			// Original core: $qty_view = GETPOST("id_".$obj->rowid) && price2num(GETPOST("id_".$obj->rowid), 'MS') >= 0 ? GETPOST("id_".$obj->rowid) : $obj->qty_view;
+			$qty_view = empty($inventorylinessaved) && GETPOST("id_".$obj->rowid) && price2num(GETPOST("id_".$obj->rowid), 'MS') >= 0 ? GETPOST("id_".$obj->rowid) : $obj->qty_view;
+			/**FIN SPECIFIQUE ATM**/
 
 			//if (!$hasinput && $qty_view !== null && $obj->qty_stock != $qty_view) {
 			if ($qty_view != '') {
@@ -1206,7 +1265,10 @@ if ($resql) {
 				print '<a id="undochangesqty_'.$obj->rowid.'" href="#" class="undochangesqty reposition marginrightonly" title="'.dol_escape_htmltag($langs->trans("Clear")).'">';
 				print img_picto('', 'eraser', 'class="opacitymedium"');
 				print '</a>';
-				print '<input type="text" class="maxwidth50 right realqty" name="id_'.$obj->rowid.'" id="id_'.$obj->rowid.'_input" value="'.$qty_view.'">';
+				/**DEBUT SPECIFIQUE ATM DA029362**/
+				// Original core: print '<input type="text" class="maxwidth50 right realqty" name="id_'.$obj->rowid.'" id="id_'.$obj->rowid.'_input" value="'.$qty_view.'">';
+				print '<input type="text" class="maxwidth50 right realqty" name="id_'.$obj->rowid.'" id="id_'.$obj->rowid.'_input" value="'.$qty_view.'" data-dbvalue="'.dolPrintHTMLForAttribute((string) $obj->qty_view).'">';
+				/**FIN SPECIFIQUE ATM**/
 				print '</td>';
 
 				//PMP Real
@@ -1230,7 +1292,10 @@ if ($resql) {
 				print '<a id="undochangesqty_'.$obj->rowid.'" href="#" class="undochangesqty reposition marginrightonly" title="'.dol_escape_htmltag($langs->trans("Clear")).'">';
 				print img_picto('', 'eraser', 'class="opacitymedium"');
 				print '</a>';
-				print '<input type="text" class="maxwidth50 right realqty" name="id_'.$obj->rowid.'" id="id_'.$obj->rowid.'_input" value="'.$qty_view.'">';
+				/**DEBUT SPECIFIQUE ATM DA029362**/
+				// Original core: print '<input type="text" class="maxwidth50 right realqty" name="id_'.$obj->rowid.'" id="id_'.$obj->rowid.'_input" value="'.$qty_view.'">';
+				print '<input type="text" class="maxwidth50 right realqty" name="id_'.$obj->rowid.'" id="id_'.$obj->rowid.'_input" value="'.$qty_view.'" data-dbvalue="'.dolPrintHTMLForAttribute((string) $obj->qty_view).'">';
+				/**FIN SPECIFIQUE ATM**/
 				print '</td>';
 			}
 
@@ -1340,7 +1405,7 @@ print '<script type="text/javascript">
    							var actionURL = "'.$_SERVER['PHP_SELF'].'?id='.$object->id.'&page='.($page).$paramwithsearch.'";
    							$.ajax({
       					 	url: actionURL,
-        					data: form.serialize(),
+        					/**DEBUT SPECIFIQUE ATM DA029362**/ /* Original core: data: form.serialize(), */ type: "POST", data: inventoryChangedLinesData(), /**FIN SPECIFIQUE ATM**/
         					cache: false,
         					success: function(result){
            				 	window.location.href = "'.$_SERVER['PHP_SELF'].'?id='.$object->id.'&page='.($page + 1).$paramwithsearch.'";
@@ -1353,7 +1418,7 @@ print '<script type="text/javascript">
    							var actionURL = "'.$_SERVER['PHP_SELF'].'?id='.$object->id.'&page='.($page).$paramwithsearch.'";
    							$.ajax({
       					 	url: actionURL,
-        					data: form.serialize(),
+        					/**DEBUT SPECIFIQUE ATM DA029362**/ /* Original core: data: form.serialize(), */ type: "POST", data: inventoryChangedLinesData(), /**FIN SPECIFIQUE ATM**/
         					cache: false,
         					success: function(result){
            				 	window.location.href = "'.$_SERVER['PHP_SELF'].'?id='.$object->id.'&page='.($page - 1).$paramwithsearch.'";
@@ -1365,7 +1430,7 @@ print '<script type="text/javascript">
    							var actionURL = "'.$_SERVER['PHP_SELF'].'?id='.$object->id.'&page='.($page).$paramwithsearch.'";
    							$.ajax({
       					 	url: actionURL,
-        					data: form.serialize(),
+        					/**DEBUT SPECIFIQUE ATM DA029362**/ /* Original core: data: form.serialize(), */ type: "POST", data: inventoryChangedLinesData(), /**FIN SPECIFIQUE ATM**/
         					cache: false,
         					success: function(result){
            				 	window.location.href = "'.$_SERVER['PHP_SELF'].'?id='.$object->id.'&page='.($page - 1).$paramwithsearch.'&action=record";
