@@ -195,6 +195,15 @@ class Entrepot extends CommonObject
 	{
 		global $conf;
 
+		if (empty($this->country_id) && !empty($this->country_code)) {
+			require_once DOL_DOCUMENT_ROOT.'/core/lib/company.lib.php';
+			$country_id = getCountry($this->country_code, '3');
+			$this->country_id = is_numeric($country_id) ? (int) $country_id : 0;
+			if (empty($this->country_id)) {
+				dol_syslog(get_class($this).'::'.__FUNCTION__.' unknown country_code '.$this->country_code, LOG_WARNING);
+			}
+		}
+
 		$error = 0;
 
 		$this->label = trim(!empty($this->label) ? $this->label : $this->libelle);
@@ -267,6 +276,15 @@ class Entrepot extends CommonObject
 	public function update($id, $user)
 	{
 		global $conf;
+
+		if (empty($this->country_id) && !empty($this->country_code)) {
+			require_once DOL_DOCUMENT_ROOT.'/core/lib/company.lib.php';
+			$country_id = getCountry($this->country_code, '3');
+			$this->country_id = is_numeric($country_id) ? (int) $country_id : 0;
+			if (empty($this->country_id)) {
+				dol_syslog(get_class($this).'::'.__FUNCTION__.' unknown country_code '.$this->country_code, LOG_WARNING);
+			}
+		}
 
 		$error = 0;
 
