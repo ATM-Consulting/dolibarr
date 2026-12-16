@@ -880,6 +880,17 @@ class Societe extends CommonObject
 	{
 		global $langs, $conf, $mysoc;
 
+		// START BACKPORT V22
+		if (empty($this->country_id) && !empty($this->country_code)) {
+			require_once DOL_DOCUMENT_ROOT.'/core/lib/company.lib.php';
+			$country_id = getCountry($this->country_code, '3');
+			$this->country_id = is_numeric($country_id) ? (int) $country_id : 0;
+			if (empty($this->country_id)) {
+				dol_syslog(get_class($this).'::'.__FUNCTION__.' unknown country_code '.$this->country_code, LOG_WARNING);
+			}
+		}
+		// END BACKPORT
+
 		$error = 0;
 
 		// Clean parameters
@@ -1267,6 +1278,17 @@ class Societe extends CommonObject
 	public function update($id, $user = '', $call_trigger = 1, $allowmodcodeclient = 0, $allowmodcodefournisseur = 0, $action = 'update', $nosyncmember = 1)
 	{
 		global $langs, $conf, $hookmanager;
+
+		// START BACKPORT V22
+		if (empty($this->country_id) && !empty($this->country_code)) {
+			require_once DOL_DOCUMENT_ROOT.'/core/lib/company.lib.php';
+			$country_id = getCountry($this->country_code, '3');
+			$this->country_id = is_numeric($country_id) ? (int) $country_id : 0;
+			if (empty($this->country_id)) {
+				dol_syslog(get_class($this).'::'.__FUNCTION__.' unknown country_code '.$this->country_code, LOG_WARNING);
+			}
+		}
+		// END BACKPORT
 
 		require_once DOL_DOCUMENT_ROOT.'/core/lib/functions2.lib.php';
 
