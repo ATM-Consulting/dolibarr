@@ -1,0 +1,1 @@
+- FIX DA029369 The action buttons no longer show up above the email form after applying an email template - https://github.com/Dolibarr/dolibarr/pull/44485

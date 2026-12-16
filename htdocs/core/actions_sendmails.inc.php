@@ -50,6 +50,15 @@
 
 $error = 0;
 
+/**DEBUT SPECIFIQUE ATM DA029369**/
+/*
+ * Select a template in email form
+ */
+if (GETPOST('modelselected', 'alpha')) {
+	$action = 'presend';
+}
+/**FIN SPECIFIQUE ATM**/
+
 /*
  * Add file in email form
  */
