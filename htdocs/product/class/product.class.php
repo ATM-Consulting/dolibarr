@@ -991,6 +991,7 @@ class Product extends CommonObject
 	{
 		global $langs, $conf, $hookmanager;
 
+		// START BACKPORT V22
 		if (empty($this->country_id) && !empty($this->country_code)) {
 			require_once DOL_DOCUMENT_ROOT.'/core/lib/company.lib.php';
 			$country_id = getCountry($this->country_code, '3');
@@ -999,6 +1000,7 @@ class Product extends CommonObject
 				dol_syslog(get_class($this).'::'.__FUNCTION__.' unknown country_code '.$this->country_code, LOG_WARNING);
 			}
 		}
+		// END BACKPORT
 
 		$error = 0;
 
