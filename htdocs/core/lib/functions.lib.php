@@ -7435,7 +7435,13 @@ function dol_string_onlythesehtmltags($stringtoclean, $cleanalsosomestyles = 1, 
 		$temp = preg_replace('/position\s*:\s*(absolute|fixed)\s*!\s*important/i', '', $temp); // Note: If hacker try to introduce css comment into string to bypass this regex, the string must also be encoded by the dol_htmlentitiesbr during output so it become harmless
 	}
 	if ($removeclassattribute) {	// Clean for remaining html tags
-		$temp = preg_replace('/(<[^>]+)\s+class=((["\']).*?\\3|\\w*)/i', '\\1', $temp);
+		/**DEBUT SPECIFIQUE ATM DA029365**/
+		// Original core: $temp = preg_replace('/(<[^>]+)\s+class=((["\']).*?\\3|\\w*)/i', '\\1', $temp);
+		// The first regex returns null when a huge tag (pasted base64 image) exhausts pcre.backtrack_limit.
+		$temp = preg_replace('/(<[^>]+)\s+class=((["\']).*?\\3|\\w*)/i', '\\1', $temp) ?? preg_replace_callback('/<[^>]++>/', function ($m) {
+			return preg_replace('/\s+class=(?:"[^"]*+"|\'[^\']*+\'|\w*+)/i', '', $m[0]);
+		}, $temp) ?? '';
+		/**FIN SPECIFIQUE ATM**/
 	}
 
 	// Remove 'javascript:' that we should not find into a text with
