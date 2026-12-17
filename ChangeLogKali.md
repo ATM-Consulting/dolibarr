@@ -20,6 +20,7 @@ PR#42764 - API contracts: activate a line answers 404/403 for an unknown or fore
 PR#42832 - API contracts: unactivate a line answers 404/403 for an unknown or foreign line and 500 with the errors on failure (T250214)
 PR#44207 - Password reset email is no longer sent to a disabled user (T260284)
 PR#43100 - Accountancy code can't be saved on a thirdparty whose customer/supplier code uses an old numbering mask (T260273)
+PR#43099 - Supplier invoice: new $skip_update_price option of updateline() to recompute the invoice totals once after a loop on lines (T260311)
 
 
 ## SPÉ KOESIO 
@@ -40,3 +41,4 @@ b200f586161 - Date de création affichée sur la fiche lot/série
 b200f586161 - Contrôle du code client désactivé dans Societe::verify()
 a7986c67f67 - API setup : dictionnaire des modes de paiement lisible sans droit propale, commande ou facture (report v17, T250214)
 8dfefe62ae0 - Modèles de facture : code du prélèvement PRV au lieu de PRE pour le compte bancaire à débiter (report v17, T250214)
+69b721c6420 - Facture fournisseur : TVA ou remise pour toutes les lignes en une transaction, update_price() une seule fois après la boucle (T260311)
