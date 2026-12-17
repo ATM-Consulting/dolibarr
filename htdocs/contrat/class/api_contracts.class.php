@@ -544,6 +544,7 @@ class Contracts extends DolibarrApi
 			}
 		}
 
+		// BEGIN SPE KOESIO: T260312 - fk_contrat moves the line to another contract, as on v17
 		$sourceContractId = (int) $contractline->fk_contrat;
 		if (array_key_exists('fk_contrat', $request_data) && (int) $request_data['fk_contrat'] != $sourceContractId) {
 			$targetContract = new Contrat($this->db);
@@ -576,6 +577,7 @@ class Contracts extends DolibarrApi
 		} else {
 			$this->db->rollback();
 		}
+		// END SPE KOESIO: T260312
 		/** END SPÉ KN */
 
 		if ($updateRes > 0) {
