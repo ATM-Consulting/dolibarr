@@ -26,6 +26,7 @@ PR#43099 - Supplier invoice: new $skip_update_price option of updateline() to re
 ## SPÉ KOESIO 
 (N°Commit - Intitulé)
 d1fd2057335 - API contrats : PUT d'une ligne ne modifie que les champs envoyés et accepte les dates ISO 8601 (report v17)
+837b2f894fb - API contrats : PUT d'une ligne la déplace vers le contrat fk_contrat envoyé, 404/403 si contrat cible inconnu ou interdit (report v17) (T260312)
 fb00fbd0b5e - fire TICKET_CREATE so the creation notification reaches the ticket contacts
 cbdaaea84ab - Suppression de l'envoi automatique au tiers du ticket
 fbde090e43db98684e83d96bc8db51fcb0904949 - Limite mémoire relevée à 2048 Mo
