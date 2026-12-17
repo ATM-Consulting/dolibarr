@@ -4,6 +4,7 @@
 - FIX : DA029385 la plage « 2 ans avant, 20 ans après la date affichée » faisait sauter l'année de 15 ans à chaque clic
   quand la liste se dépliait sous la souris (elle se recentrait sur l'année choisie) : plage fixe de l'an dernier
   à dans 10 ans (12 années), option yearRange de htdocs/product/stock/tpl/stockcorrection.tpl.php.
+  PR : https://github.com/ATM-Consulting/dolibarr/pull/906
 - FIX : DA029385 la liste des années du calendrier des dates limites (DLC/DDM) de « Corriger le stock » allait de
   100 ans en arrière à 100 ans en avant : htdocs/product/stock/tpl/stockcorrection.tpl.php la limite à 2 ans
   avant et 20 ans après la date affichée (option yearRange du calendrier). Spécifique client, aucun équivalent en amont.
