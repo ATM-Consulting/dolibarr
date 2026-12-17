@@ -544,7 +544,38 @@ class Contracts extends DolibarrApi
 			}
 		}
 
+		$sourceContractId = (int) $contractline->fk_contrat;
+		if (array_key_exists('fk_contrat', $request_data) && (int) $request_data['fk_contrat'] != $sourceContractId) {
+			$targetContract = new Contrat($this->db);
+			if ($targetContract->fetch((int) $request_data['fk_contrat']) <= 0) {
+				throw new RestException(404, 'Target contract not found');
+			}
+			if (!DolibarrApi::_checkAccessToResource('contrat', $targetContract->id)) {
+				throw new RestException(403, 'Access to the target contract is not allowed for login '.DolibarrApiAccess::$user->login);
+			}
+			$contractline->fk_contrat = (int) $targetContract->id;
+		}
+
+		$this->db->begin();
 		$updateRes = $contractline->update(DolibarrApiAccess::$user);
+		// ContratLigne::update() never refreshes denormalized_lower_planned_end_date, which goes stale on both contracts when the line moves
+		if ($updateRes > 0 && (int) $contractline->fk_contrat != $sourceContractId) {
+			foreach (array($sourceContractId, (int) $contractline->fk_contrat) as $contractIdToRefresh) {
+				$sql = "UPDATE ".$this->db->prefix()."contrat";
+				$sql .= " SET denormalized_lower_planned_end_date = (SELECT MIN(date_fin_validite) FROM ".$this->db->prefix()."contratdet as cd WHERE cd.fk_contrat = ".((int) $contractIdToRefresh)." AND cd.statut = ".ContratLigne::STATUS_OPEN.")";
+				$sql .= " WHERE rowid = ".((int) $contractIdToRefresh);
+				if (!$this->db->query($sql)) {
+					$contractline->error = $this->db->lasterror();
+					$updateRes = -1;
+					break;
+				}
+			}
+		}
+		if ($updateRes > 0) {
+			$this->db->commit();
+		} else {
+			$this->db->rollback();
+		}
 		/** END SPÉ KN */
 
 		if ($updateRes > 0) {
