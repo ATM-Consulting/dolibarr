@@ -1,5 +1,11 @@
 # CHANGELOG 23.0 Le-Dauphin FOR [DOLIBARR ERP CRM](https://www.dolibarr.org)
 
+* 17/12/2026 *
+- FIX : DA029385 la liste des années du calendrier des dates limites (DLC/DDM) de « Corriger le stock » allait de
+  100 ans en arrière à 100 ans en avant : htdocs/product/stock/tpl/stockcorrection.tpl.php la limite à 2 ans
+  avant et 20 ans après la date affichée (option yearRange du calendrier). Spécifique client, aucun équivalent en amont.
+  PR : https://github.com/ATM-Consulting/dolibarr/pull/904
+
 * 26/11/2026 *
 - FIX : DA029243 un OF produit pouvait être rouvert puis remis en brouillon, ses lignes consommées et produites
   gardant leurs mouvements de stock : Mo::setDraft() et Mo::createProduction() refusent désormais, bouton
