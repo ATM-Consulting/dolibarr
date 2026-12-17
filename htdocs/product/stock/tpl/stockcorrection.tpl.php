@@ -241,6 +241,11 @@ if (isModEnabled('productbatch') &&
 		print '</td>';
 	}
 	print '</tr>';
+	/**DEBUT SPECIFIQUE ATM DA029385**/
+	if (!empty($conf->use_javascript_ajax) && $pdluoid <= 0) {
+		print '<script nonce="'.getNonce().'">$(function() { $("#sellby, #eatby").datepicker("option", "yearRange", "c-2:c+20"); });</script>';
+	}
+	/**FIN SPECIFIQUE ATM**/
 }
 
 // Purchase price and project
