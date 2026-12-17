@@ -20,7 +20,7 @@ PR#42764 - API contracts: activate a line answers 404/403 for an unknown or fore
 PR#42832 - API contracts: unactivate a line answers 404/403 for an unknown or foreign line and 500 with the errors on failure (T250214)
 PR#44207 - Password reset email is no longer sent to a disabled user (T260284)
 PR#43100 - Accountancy code can't be saved on a thirdparty whose customer/supplier code uses an old numbering mask (T260273)
-PR#43099 - Supplier invoice: VAT or discount for all lines no longer times out on invoices with many lines (T260311)
+PR#43099 - Supplier invoice: new $skip_update_price option of updateline() to recompute the invoice totals once after a loop on lines (T260311)
 
 
 ## SPÉ KOESIO 
