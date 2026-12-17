@@ -1673,18 +1673,64 @@ if (empty($reshook)) {
 		// Define vat_rate
 		$remise_percent = (GETPOST('remiseforalllines') ? GETPOST('remiseforalllines') : 0);
 		$remise_percent = (float) str_replace('*', '', $remise_percent);
+		/**DEBUT SPECIFIQUE ATM T260311**/
+		// Original core:
+		// foreach ($object->lines as $line) {
+		// 	$result = $object->updateline($line->id, $line->desc, $line->subprice, $line->tva_tx, $line->localtax1_tx, $line->localtax2_tx, $line->qty, $line->fk_product, 'HT', $line->info_bits, $line->product_type, $remise_percent, 0, $line->date_start, $line->date_end, $line->array_options, $line->fk_unit, $line->multicurrency_subprice, $line->ref_supplier, $line->rang);
+		// }
+		$db->begin();
+		$error = 0;
 		foreach ($object->lines as $line) {
-			$result = $object->updateline($line->id, $line->desc, $line->subprice, $line->tva_tx, $line->localtax1_tx, $line->localtax2_tx, $line->qty, $line->fk_product, 'HT', $line->info_bits, $line->product_type, $remise_percent, 0, $line->date_start, $line->date_end, $line->array_options, $line->fk_unit, $line->multicurrency_subprice, $line->ref_supplier, $line->rang);
+			$result = $object->updateline($line->id, $line->desc, $line->subprice, $line->tva_tx, $line->localtax1_tx, $line->localtax2_tx, $line->qty, $line->fk_product, 'HT', $line->info_bits, $line->product_type, $remise_percent, 0, $line->date_start, $line->date_end, $line->array_options, $line->fk_unit, $line->multicurrency_subprice, $line->ref_supplier, $line->rang, 1);
+			if ($result < 0) {
+				dol_syslog('fourn/facture/card.php remiseforalllines error on line id='.$line->id.' '.$object->error, LOG_ERR);
+				$error++;
+				break;
+			}
 		}
+		if (!$error && $object->update_price(1, 'auto', 0, $object->thirdparty) < 0) {
+			$error++;
+		}
+		if ($error) {
+			$db->rollback();
+			setEventMessages($object->error, $object->errors, 'errors');
+		} else {
+			$db->commit();
+			setEventMessages($langs->trans('RecordModifiedSuccessfully'), null, 'mesgs');
+		}
+		/**FIN SPECIFIQUE ATM**/
 	} elseif ($action == 'addline' && GETPOST('submitforalllines', 'aZ09') && GETPOST('vatforalllines', 'alpha') != '' && $usercancreate) {
 		// Define vat_rate
 		$vat_rate = (GETPOST('vatforalllines') ? GETPOST('vatforalllines') : 0);
 		$vat_rate = str_replace('*', '', $vat_rate);
 		$localtax1_rate = get_localtax($vat_rate, 1, $object->thirdparty, $mysoc);
 		$localtax2_rate = get_localtax($vat_rate, 2, $object->thirdparty, $mysoc);
+		/**DEBUT SPECIFIQUE ATM T260311**/
+		// Original core:
+		// foreach ($object->lines as $line) {
+		// 	$result = $object->updateline($line->id, $line->desc, $line->subprice, $vat_rate, $localtax1_rate, $localtax2_rate, $line->qty, $line->fk_product, 'HT', $line->info_bits, $line->product_type, $line->remise_percent, 0, $line->date_start, $line->date_end, $line->array_options, $line->fk_unit, $line->multicurrency_subprice, $line->ref_supplier, $line->rang);
+		// }
+		$db->begin();
+		$error = 0;
 		foreach ($object->lines as $line) {
-			$result = $object->updateline($line->id, $line->desc, $line->subprice, $vat_rate, $localtax1_rate, $localtax2_rate, $line->qty, $line->fk_product, 'HT', $line->info_bits, $line->product_type, $line->remise_percent, 0, $line->date_start, $line->date_end, $line->array_options, $line->fk_unit, $line->multicurrency_subprice, $line->ref_supplier, $line->rang);
+			$result = $object->updateline($line->id, $line->desc, $line->subprice, $vat_rate, $localtax1_rate, $localtax2_rate, $line->qty, $line->fk_product, 'HT', $line->info_bits, $line->product_type, $line->remise_percent, 0, $line->date_start, $line->date_end, $line->array_options, $line->fk_unit, $line->multicurrency_subprice, $line->ref_supplier, $line->rang, 1);
+			if ($result < 0) {
+				dol_syslog('fourn/facture/card.php vatforalllines error on line id='.$line->id.' '.$object->error, LOG_ERR);
+				$error++;
+				break;
+			}
 		}
+		if (!$error && $object->update_price(1, 'auto', 0, $object->thirdparty) < 0) {
+			$error++;
+		}
+		if ($error) {
+			$db->rollback();
+			setEventMessages($object->error, $object->errors, 'errors');
+		} else {
+			$db->commit();
+			setEventMessages($langs->trans('RecordModifiedSuccessfully'), null, 'mesgs');
+		}
+		/**FIN SPECIFIQUE ATM**/
 	} elseif ($action == 'addline' && $usercancreate) {
 		// Add a product line
 		$db->begin();
