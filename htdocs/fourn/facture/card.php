@@ -1673,7 +1673,7 @@ if (empty($reshook)) {
 		// Define vat_rate
 		$remise_percent = (GETPOST('remiseforalllines') ? GETPOST('remiseforalllines') : 0);
 		$remise_percent = (float) str_replace('*', '', $remise_percent);
-		/**DEBUT SPECIFIQUE ATM T260311**/
+		// BEGIN SPE KOESIO: T260311
 		// Original core:
 		// foreach ($object->lines as $line) {
 		// 	$result = $object->updateline($line->id, $line->desc, $line->subprice, $line->tva_tx, $line->localtax1_tx, $line->localtax2_tx, $line->qty, $line->fk_product, 'HT', $line->info_bits, $line->product_type, $remise_percent, 0, $line->date_start, $line->date_end, $line->array_options, $line->fk_unit, $line->multicurrency_subprice, $line->ref_supplier, $line->rang);
@@ -1698,14 +1698,14 @@ if (empty($reshook)) {
 			$db->commit();
 			setEventMessages($langs->trans('RecordModifiedSuccessfully'), null, 'mesgs');
 		}
-		/**FIN SPECIFIQUE ATM**/
+		// END SPE KOESIO: T260311
 	} elseif ($action == 'addline' && GETPOST('submitforalllines', 'aZ09') && GETPOST('vatforalllines', 'alpha') != '' && $usercancreate) {
 		// Define vat_rate
 		$vat_rate = (GETPOST('vatforalllines') ? GETPOST('vatforalllines') : 0);
 		$vat_rate = str_replace('*', '', $vat_rate);
 		$localtax1_rate = get_localtax($vat_rate, 1, $object->thirdparty, $mysoc);
 		$localtax2_rate = get_localtax($vat_rate, 2, $object->thirdparty, $mysoc);
-		/**DEBUT SPECIFIQUE ATM T260311**/
+		// BEGIN SPE KOESIO: T260311
 		// Original core:
 		// foreach ($object->lines as $line) {
 		// 	$result = $object->updateline($line->id, $line->desc, $line->subprice, $vat_rate, $localtax1_rate, $localtax2_rate, $line->qty, $line->fk_product, 'HT', $line->info_bits, $line->product_type, $line->remise_percent, 0, $line->date_start, $line->date_end, $line->array_options, $line->fk_unit, $line->multicurrency_subprice, $line->ref_supplier, $line->rang);
@@ -1730,7 +1730,7 @@ if (empty($reshook)) {
 			$db->commit();
 			setEventMessages($langs->trans('RecordModifiedSuccessfully'), null, 'mesgs');
 		}
-		/**FIN SPECIFIQUE ATM**/
+		// END SPE KOESIO: T260311
 	} elseif ($action == 'addline' && $usercancreate) {
 		// Add a product line
 		$db->begin();
