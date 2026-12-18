@@ -21,6 +21,9 @@ PR#42832 - API contracts: unactivate a line answers 404/403 for an unknown or fo
 PR#44207 - Password reset email is no longer sent to a disabled user (T260284)
 PR#43100 - Accountancy code can't be saved on a thirdparty whose customer/supplier code uses an old numbering mask (T260273)
 PR#43099 - Supplier invoice: new $skip_update_price option of updateline() to recompute the invoice totals once after a loop on lines (T260311)
+PR#43000 PR#43496 - API tickets: PUT refuses status and assignment changes and closed tickets (T260279)
+PR#42068 PR#43495 - API tickets: new routes POST {id}/close and POST {id}/assign (T260279)
+PR#44236 - API tickets: PUT sets oldcopy before updating the ticket (T260279)
 
 
 ## SPÉ KOESIO 
