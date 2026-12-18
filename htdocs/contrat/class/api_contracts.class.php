@@ -544,7 +544,55 @@ class Contracts extends DolibarrApi
 			}
 		}
 
+		// BEGIN SPE KOESIO: T260312 - fk_contrat moves the line to another contract, as on v17
+		$sourceContractId = (int) $contractline->fk_contrat;
+		$targetContract = null;
+		if (array_key_exists('fk_contrat', $request_data) && (int) $request_data['fk_contrat'] != $sourceContractId) {
+			if ((int) $request_data['fk_contrat'] <= 0) {
+				throw new RestException(400, 'fk_contrat must be a positive contract id');
+			}
+			$targetContract = new Contrat($this->db);
+			$resTarget = $targetContract->fetch((int) $request_data['fk_contrat'], '', '', '', 1, 1);
+			if ($resTarget < 0) {
+				dol_syslog(__METHOD__.' target contract fetch error '.$targetContract->error, LOG_ERR);
+				throw new RestException(500, 'Error while loading the target contract');
+			}
+			if ($resTarget == 0) {
+				throw new RestException(404, 'Target contract not found');
+			}
+			if (!DolibarrApi::_checkAccessToResource('contrat', $targetContract->id)) {
+				throw new RestException(403, 'Access to the target contract is not allowed for login '.DolibarrApiAccess::$user->login);
+			}
+			$contractline->fk_contrat = (int) $targetContract->id;
+			if (!array_key_exists('rang', $request_data)) {
+				$contractline->rang = $targetContract->line_max() + 1;
+			}
+		}
+
+		$this->db->begin();
 		$updateRes = $contractline->update(DolibarrApiAccess::$user);
+		if ($updateRes > 0 && $targetContract !== null) {
+			// Renumber both contracts to 1..N: a gap or a duplicate rang breaks updateLineUp()/updateLineDown()
+			$this->contract->line_order(true, 'ASC', false);
+			$targetContract->line_order(true, 'ASC', false);
+			// ContratLigne::update() never refreshes denormalized_lower_planned_end_date, which goes stale on both contracts when the line moves
+			foreach (array($sourceContractId, (int) $contractline->fk_contrat) as $contractIdToRefresh) {
+				$sql = "UPDATE ".$this->db->prefix()."contrat";
+				$sql .= " SET denormalized_lower_planned_end_date = (SELECT MIN(date_fin_validite) FROM ".$this->db->prefix()."contratdet as cd WHERE cd.fk_contrat = ".((int) $contractIdToRefresh)." AND cd.statut = ".ContratLigne::STATUS_OPEN.")";
+				$sql .= " WHERE rowid = ".((int) $contractIdToRefresh);
+				if (!$this->db->query($sql)) {
+					$contractline->error = $this->db->lasterror();
+					$updateRes = -1;
+					break;
+				}
+			}
+		}
+		if ($updateRes > 0) {
+			$this->db->commit();
+		} else {
+			$this->db->rollback();
+		}
+		// END SPE KOESIO: T260312
 		/** END SPÉ KN */
 
 		if ($updateRes > 0) {

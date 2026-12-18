@@ -20,6 +20,7 @@ PR#42764 - API contracts: activate a line answers 404/403 for an unknown or fore
 PR#42832 - API contracts: unactivate a line answers 404/403 for an unknown or foreign line and 500 with the errors on failure (T250214)
 PR#44207 - Password reset email is no longer sent to a disabled user (T260284)
 PR#43100 - Accountancy code can't be saved on a thirdparty whose customer/supplier code uses an old numbering mask (T260273)
+PR#43099 - Supplier invoice: new $skip_update_price option of updateline() to recompute the invoice totals once after a loop on lines (T260311)
 PR#43000 PR#43496 - API tickets: PUT refuses status and assignment changes and closed tickets (T260279)
 PR#42068 PR#43495 - API tickets: new routes POST {id}/close and POST {id}/assign (T260279)
 PR#44236 - API tickets: PUT sets oldcopy before updating the ticket (T260279)
@@ -28,6 +29,7 @@ PR#44236 - API tickets: PUT sets oldcopy before updating the ticket (T260279)
 ## SPÉ KOESIO 
 (N°Commit - Intitulé)
 d1fd2057335 - API contrats : PUT d'une ligne ne modifie que les champs envoyés et accepte les dates ISO 8601 (report v17)
+837b2f894fb - API contrats : PUT d'une ligne la déplace vers le contrat fk_contrat envoyé, 404/403 si contrat cible inconnu ou interdit (report v17) (T260312)
 fb00fbd0b5e - fire TICKET_CREATE so the creation notification reaches the ticket contacts
 cbdaaea84ab - Suppression de l'envoi automatique au tiers du ticket
 fbde090e43db98684e83d96bc8db51fcb0904949 - Limite mémoire relevée à 2048 Mo
@@ -43,3 +45,4 @@ b200f586161 - Date de création affichée sur la fiche lot/série
 b200f586161 - Contrôle du code client désactivé dans Societe::verify()
 a7986c67f67 - API setup : dictionnaire des modes de paiement lisible sans droit propale, commande ou facture (report v17, T250214)
 8dfefe62ae0 - Modèles de facture : code du prélèvement PRV au lieu de PRE pour le compte bancaire à débiter (report v17, T250214)
+69b721c6420 - Facture fournisseur : TVA ou remise pour toutes les lignes en une transaction, update_price() une seule fois après la boucle (T260311)
