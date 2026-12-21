@@ -357,7 +357,7 @@ function print_eldy_menu($db, $atarget, $type_user, &$tabMenu, &$menu, $noout = 
 		'enabled' => (isModEnabled('comptabilite') || isModEnabled('accounting') || isModEnabled('asset') || isModEnabled('intracommreport')),
 		/**DEBUT SPECIFIQUE ATM DA029315**/
 		// Original core: 'perms' => ($user->hasRight('compta', 'resultat', 'lire') || $user->hasRight('accounting', 'comptarapport', 'lire') || $user->hasRight('accounting', 'mouvements', 'lire') || $user->hasRight('asset', 'read') || $user->hasRight('intracommreport', 'read')),
-		'perms' => ($user->hasRight('compta', 'resultat', 'lire') || $user->hasRight('accounting', 'comptarapport', 'lire') || $user->hasRight('accounting', 'mouvements', 'lire') || $user->hasRight('accounting', 'chartofaccount') || $user->hasRight('accounting', 'bind', 'write') || $user->hasRight('accounting', 'fiscalyear', 'write') || $user->hasRight('asset', 'read') || $user->hasRight('intracommreport', 'read')),
+		'perms' => ($user->hasRight('compta', 'resultat', 'lire') || $user->hasRight('accounting', 'comptarapport', 'lire') || $user->hasRight('accounting', 'mouvements', 'lire') || $user->hasRight('accounting', 'chartofaccount') || $user->hasRight('accounting', 'bind', 'write') || $user->hasRight('asset', 'read') || $user->hasRight('intracommreport', 'read')),
 		/**FIN SPECIFIQUE ATM**/
 		'module' => 'comptabilite|accounting|asset|intracommreport'
 	);
