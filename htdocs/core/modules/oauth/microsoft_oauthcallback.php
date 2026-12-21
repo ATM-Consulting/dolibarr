@@ -25,6 +25,9 @@
 // Load Dolibarr environment
 require '../../../main.inc.php';
 require_once DOL_DOCUMENT_ROOT.'/includes/OAuth/bootstrap.php';
+/**DEBUT SPECIFIQUE ATM DA029402**/
+require_once DOL_DOCUMENT_ROOT.'/core/lib/oauth.lib.php';
+/**FIN SPECIFIQUE ATM**/
 use OAuth\Common\Storage\DoliStorage;
 use OAuth\Common\Consumer\Credentials;
 use OAuth\OAuth2\Service\GitHub;
@@ -85,7 +88,12 @@ if ($state) {
 	$requestedpermissionsarray = explode(',', $state); // Example: 'user'. 'state' parameter is standard to retrieve some parameters back
 }
 if ($action != 'delete' && empty($requestedpermissionsarray)) {
-	print 'Error, parameter state is not defined';
+	/**DEBUT SPECIFIQUE ATM DA029402**/
+	// Original core: print 'Error, parameter state is not defined';
+	$langs->load("oauth");
+	print $langs->trans("OAuthErrorNoScopeInState", 'OAUTH_'.$genericstring.($keyforprovider ? '-'.$keyforprovider : '').'_SCOPE');
+	print '<br>'.dol_escape_htmltag(getOauthSetupDiagnostic($genericstring, $keyforprovider));
+	/**FIN SPECIFIQUE ATM**/
 	exit;
 }
 //var_dump($requestedpermissionsarray);exit;
@@ -118,10 +126,16 @@ if (empty($apiService)) {
 $langs->load("oauth");
 
 if (!getDolGlobalString($keyforparamid)) {
-	accessforbidden('Setup of service is not complete. Customer ID is missing');
+	/**DEBUT SPECIFIQUE ATM DA029402**/
+	// Original core: accessforbidden('Setup of service is not complete. Customer ID is missing');
+	accessforbidden('Setup of service is not complete. Customer ID is missing ('.$keyforparamid.')');
+	/**FIN SPECIFIQUE ATM**/
 }
 if (!getDolGlobalString($keyforparamsecret)) {
-	accessforbidden('Setup of service is not complete. Secret key is missing');
+	/**DEBUT SPECIFIQUE ATM DA029402**/
+	// Original core: accessforbidden('Setup of service is not complete. Secret key is missing');
+	accessforbidden('Setup of service is not complete. Secret key is missing ('.$keyforparamsecret.')');
+	/**FIN SPECIFIQUE ATM**/
 }
 
 
@@ -178,7 +192,13 @@ if (GETPOST('code') || GETPOST('error')) {     // We are coming from oauth provi
 		header('Location: '.$backtourl);
 		exit();
 	} catch (Exception $e) {
-		print $e->getMessage();
+		/**DEBUT SPECIFIQUE ATM DA029402**/
+		// Original core: print $e->getMessage();
+		$diag = getOauthSetupDiagnostic($genericstring, $keyforprovider);
+		dol_syslog(basename(__FILE__).' requestAccessToken failed: '.$e->getMessage().' - '.$diag, LOG_ERR);
+		print $langs->trans("OAuthErrorTokenRequestFailed", dol_escape_htmltag($e->getMessage()));
+		print '<br>'.dol_escape_htmltag($diag);
+		/**FIN SPECIFIQUE ATM**/
 	}
 } else {
 	// If we enter this page without 'code' parameter, we arrive here. This is the case when we want to get the redirect
@@ -193,11 +213,18 @@ if (GETPOST('code') || GETPOST('error')) {     // We are coming from oauth provi
 
 	// This may create record into oauth_state before the header redirect.
 	// Creation of record with state in this tables depend on the Provider used (see its constructor).
+	/**DEBUT SPECIFIQUE ATM DA029402**/
+	// Original core: $url = $apiService->getAuthorizationUri(array('state' => $state));
+	$params = array();
 	if ($state) {
-		$url = $apiService->getAuthorizationUri(array('state' => $state));
+		$params['state'] = $state;
+	}
+	if (!empty($params)) {
+		$url = $apiService->getAuthorizationUri($params);
 	} else {
 		$url = $apiService->getAuthorizationUri(); // Parameter state will be randomly generated
 	}
+	/**FIN SPECIFIQUE ATM**/
 
 	// Show url to get authorization
 	//var_dump((string) $url);exit;

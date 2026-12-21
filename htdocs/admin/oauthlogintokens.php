@@ -176,7 +176,14 @@ if ($mode == 'setup' && $user->admin) {
 			$keyforsupportedoauth2array = 'OAUTH_'.$keyforsupportedoauth2array.'_NAME';
 
 
-			$OAUTH_SERVICENAME = (empty($supportedoauth2array[$keyforsupportedoauth2array]['name']) ? 'Unknown' : $supportedoauth2array[$keyforsupportedoauth2array]['name'].($keyforprovider ? '-'.$keyforprovider : ''));
+			/**DEBUT SPECIFIQUE ATM DA029402**/
+			// Original core: $OAUTH_SERVICENAME = (empty($supportedoauth2array[$keyforsupportedoauth2array]['name']) ? 'Unknown' : $supportedoauth2array[$keyforsupportedoauth2array]['name'].($keyforprovider ? '-'.$keyforprovider : ''));
+			if ($keybeforeprovider == 'MICROSOFT3') {
+				$OAUTH_SERVICENAME = getOauthServiceName($keybeforeprovider.($keyforprovider ? '-'.$keyforprovider : ''));
+			} else {
+				$OAUTH_SERVICENAME = (empty($supportedoauth2array[$keyforsupportedoauth2array]['name']) ? 'Unknown' : $supportedoauth2array[$keyforsupportedoauth2array]['name'].($keyforprovider ? '-'.$keyforprovider : ''));
+			}
+			/**FIN SPECIFIQUE ATM**/
 
 			$shortscope = '';
 			if (getDolGlobalString($key[4])) {

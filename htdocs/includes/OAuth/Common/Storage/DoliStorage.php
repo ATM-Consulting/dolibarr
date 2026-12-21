@@ -67,12 +67,16 @@ class DoliStorage implements TokenStorageInterface
 	public $date_modification;
 
 
+	/**DEBUT SPECIFIQUE ATM DA029402**/
+	// Original core: public function __construct(DoliDB $db, \Conf $conf, $keyforprovider = '')
 	/**
 	 * @param 	DoliDB 	$db					Database handler
 	 * @param 	\Conf 	$conf				Conf object
 	 * @param	string	$keyforprovider		Key to manage several providers of the same type. For example 'abc' will be added to 'Google' to defined storage key.
+	 * @param	string	$tenant				Value of tenant if used
 	 */
-	public function __construct(DoliDB $db, \Conf $conf, $keyforprovider = '')
+	public function __construct(DoliDB $db, \Conf $conf, $keyforprovider = '', $tenant = '')
+	/**FIN SPECIFIQUE ATM**/
 	{
 		$this->db = $db;
 		$this->conf = $conf;
@@ -80,10 +84,31 @@ class DoliStorage implements TokenStorageInterface
 		$this->token = '';
 		$this->tokens = array();
 		$this->states = array();
+		/**DEBUT SPECIFIQUE ATM DA029402**/
+		$this->tenant = $tenant;
+		/**FIN SPECIFIQUE ATM**/
 		//$this->key = $key;
 		//$this->stateKey = $stateKey;
 	}
 
+	/**DEBUT SPECIFIQUE ATM DA029402**/
+	/**
+	 * Build the storage key of a service: the service name suffixed by the provider label when there is one.
+	 *
+	 * @param	string	$service	Service name, with or without the provider label already appended
+	 * @return	string				Value stored into the 'service' column of llx_oauth_token
+	 */
+	private function getServiceKey($service)
+	{
+		if (empty($this->keyforprovider)) {
+			return $service;
+		}
+
+		// Strip a label already present so the method stays idempotent, then append it
+		return preg_replace('/\-'.preg_quote($this->keyforprovider, '/').'$/', '', $service).'-'.$this->keyforprovider;
+	}
+
+	/**FIN SPECIFIQUE ATM**/
 	/**
 	 * {@inheritDoc}
 	 */
@@ -95,7 +120,10 @@ class DoliStorage implements TokenStorageInterface
 			return $this->tokens[$service];
 		}
 
-		throw new TokenNotFoundException('Token not found in db, are you sure you stored it?');
+		/**DEBUT SPECIFIQUE ATM DA029402**/
+		// Original core: throw new TokenNotFoundException('Token not found in db, are you sure you stored it?');
+		throw new TokenNotFoundException('Token not found in db for service \''.$this->getServiceKey($service).'\' and entity IN ('.getEntity('oauth_token').'). Check the service column of llx_oauth_token, are you sure you stored it?');
+		/**FIN SPECIFIQUE ATM**/
 	}
 
 	/**
@@ -109,13 +137,16 @@ class DoliStorage implements TokenStorageInterface
 		//var_dump($token);
 		dol_syslog("storeAccessToken service=".$service);
 
-		$servicepluskeyforprovider = $service;
-		if (!empty($this->keyforprovider)) {
-			// We clean the keyforprovider after the - to be sure it is not present
-			$servicepluskeyforprovider = preg_replace('/\-'.preg_quote($this->keyforprovider, '/').'$/', '', $servicepluskeyforprovider);
-			// Now we add the keyforprovider
-			$servicepluskeyforprovider .= '-'.$this->keyforprovider;
-		}
+		/**DEBUT SPECIFIQUE ATM DA029402**/
+		// Original core: $servicepluskeyforprovider = $service;
+		// Original core: if (!empty($this->keyforprovider)) {
+		// Original core: // We clean the keyforprovider after the - to be sure it is not present
+		// Original core: $servicepluskeyforprovider = preg_replace('/\-'.preg_quote($this->keyforprovider, '/').'$/', '', $servicepluskeyforprovider);
+		// Original core: // Now we add the keyforprovider
+		// Original core: $servicepluskeyforprovider .= '-'.$this->keyforprovider;
+		// Original core: }
+		$servicepluskeyforprovider = $this->getServiceKey($service);
+		/**FIN SPECIFIQUE ATM**/
 
 		include_once DOL_DOCUMENT_ROOT.'/core/lib/security.lib.php';
 		$serializedToken = serialize($tokenobj);
@@ -171,13 +202,16 @@ class DoliStorage implements TokenStorageInterface
 		// get from db
 		dol_syslog("hasAccessToken service=".$service);
 
-		$servicepluskeyforprovider = $service;
-		if (!empty($this->keyforprovider)) {
-			// We clean the keyforprovider after the - to be sure it is not present
-			$servicepluskeyforprovider = preg_replace('/\-'.preg_quote($this->keyforprovider, '/').'$/', '', $servicepluskeyforprovider);
-			// Now we add the keyforprovider
-			$servicepluskeyforprovider .= '-'.$this->keyforprovider;
-		}
+		/**DEBUT SPECIFIQUE ATM DA029402**/
+		// Original core: $servicepluskeyforprovider = $service;
+		// Original core: if (!empty($this->keyforprovider)) {
+		// Original core: // We clean the keyforprovider after the - to be sure it is not present
+		// Original core: $servicepluskeyforprovider = preg_replace('/\-'.preg_quote($this->keyforprovider, '/').'$/', '', $servicepluskeyforprovider);
+		// Original core: // Now we add the keyforprovider
+		// Original core: $servicepluskeyforprovider .= '-'.$this->keyforprovider;
+		// Original core: }
+		$servicepluskeyforprovider = $this->getServiceKey($service);
+		/**FIN SPECIFIQUE ATM**/
 
 		$sql = "SELECT token, datec, tms, state FROM ".MAIN_DB_PREFIX."oauth_token";
 		$sql .= " WHERE service = '".$this->db->escape($servicepluskeyforprovider)."'";
@@ -241,15 +275,18 @@ class DoliStorage implements TokenStorageInterface
 	public function clearAllTokens()
 	{
 		// TODO Remove token using a loop on each $service
+		/**DEBUT SPECIFIQUE ATM DA029402**/
+		// Original core: $servicepluskeyforprovider = $service;
+		// Original core: if (!empty($this->keyforprovider)) {
+		// Original core: // We clean the keyforprovider after the - to be sure it is not present
+		// Original core: $servicepluskeyforprovider = preg_replace('/\-'.preg_quote($this->keyforprovider, '/').'$/', '', $servicepluskeyforprovider);
+		// Original core: // Now we add the keyforprovider
+		// Original core: $servicepluskeyforprovider .= '-'.$this->keyforprovider;
+		// Original core: }
 		/*
-		$servicepluskeyforprovider = $service;
-		if (!empty($this->keyforprovider)) {
-			// We clean the keyforprovider after the - to be sure it is not present
-			$servicepluskeyforprovider = preg_replace('/\-'.preg_quote($this->keyforprovider, '/').'$/', '', $servicepluskeyforprovider);
-			// Now we add the keyforprovider
-			$servicepluskeyforprovider .= '-'.$this->keyforprovider;
-		}
+		$servicepluskeyforprovider = $this->getServiceKey($service);
 		*/
+		/**FIN SPECIFIQUE ATM**/
 
 		// allow chaining
 		return $this;
@@ -376,10 +413,15 @@ class DoliStorage implements TokenStorageInterface
 	 * @return string	String for the tenant used to create the token
 	 */
 	public function getTenant()
+	/**DEBUT SPECIFIQUE ATM DA029402**/
+	// Original core: // Set/Reset tenant now so it will be defined for.
+	// Original core: $this->tenant = getDolGlobalString('OAUTH_MICROSOFT'.($this->keyforprovider ? '-'.$this->keyforprovider : '').'_TENANT');
 	{
-		// Set/Reset tenant now so it will be defined for.
 		// TODO We must store it into the table llx_oauth_token
-		$this->tenant = getDolGlobalString('OAUTH_MICROSOFT'.($this->keyforprovider ? '-'.$this->keyforprovider : '').'_TENANT');
+		if (empty($this->tenant)) {
+			$this->tenant = getDolGlobalString('OAUTH_MICROSOFT'.($this->keyforprovider ? '-'.$this->keyforprovider : '').'_TENANT');
+		}
+	/**FIN SPECIFIQUE ATM**/
 
 		return $this->tenant;
 	}
