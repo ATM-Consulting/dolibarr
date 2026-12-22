@@ -9645,8 +9645,13 @@ function printCommonFooter($zone = 'private')
 								print 'jQuery("select[name=\''.$paramkey.'\'] option[value=\'-1\']").prop(\'value\', \'\');'."\n";
 								print 'jQuery("select[name=\''.$paramkey.'\'] option[value=\'0\']").prop(\'value\', \'\');'."\n";
 
-								// Add 'field required' class on closest td for all input elements : input, textarea and select
-								print 'jQuery(":input[name=\'' . $paramkey . '\']").closest("tr").find("td:first").addClass("fieldrequired");' . "\n";
+								// SPÉCIFIQUE KOESIO : LEAS-482 - label is the td just before the field td, several fields may share one tr (e.g. zip and town)
+								print 'jQuery(\':input[name="' . dol_escape_js($paramkey, 3) . '"]\').each(function () {';
+								print ' const $fieldtd = jQuery(this).closest("td");';
+								print ' const $labeltd = $fieldtd.prev("td").length ? $fieldtd.prev("td") : $fieldtd.closest("tr").find("td:first");';
+								print ' $labeltd.addClass("fieldrequired");';
+								print ' });' . "\n";
+								// FIN SPÉCIFIQUE KOESIO
 							}
 						}
 					}
