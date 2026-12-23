@@ -122,9 +122,14 @@ if ($limit > 0 && $limit != $conf->liste_limit) {
 	$paramwithsearch .= '&limit='.((int) $limit);
 }
 
-// Sort by warehouse/product or product/warehouse
-$sortfield .= ',' . ($sortfield == 'e.ref' ? 'p.ref' : 'e.ref') . ',id.batch,id.rowid';
-$sortorder .= ',' . $sortorder.",ASC,ASC";
+/**DEBUT SPECIFIQUE ATM DA029414**/
+// Sort by warehouse/product or product/warehouse, in the SQL requests only: the form sends back $sortfield and $sortorder,
+// so adding the secondary sort to them would add it again at each submit.
+// Original core: $sortfield .= ',' . ($sortfield == 'e.ref' ? 'p.ref' : 'e.ref') . ',id.batch,id.rowid';
+// Original core: $sortorder .= ',' . $sortorder.",ASC,ASC";
+$sortfieldforsql = $sortfield . ',' . ($sortfield == 'e.ref' ? 'p.ref' : 'e.ref') . ',id.batch,id.rowid';
+$sortorderforsql = $sortorder . ',' . $sortorder.",ASC,ASC";
+/**FIN SPECIFIQUE ATM**/
 
 if (!getDolGlobalString('MAIN_USE_ADVANCED_PERMS')) {
 	$permissiontoadd = $user->hasRight('stock', 'creer');
@@ -297,7 +302,10 @@ if (empty($reshook)) {
 		$sql .= ' LEFT JOIN ' . $db->prefix() . 'product as p ON id.fk_product = p.rowid';
 		$sql .= ' LEFT JOIN ' . $db->prefix() . 'entrepot as e ON id.fk_warehouse = e.rowid';
 		$sql .= ' WHERE id.fk_inventory = '.((int) $object->id);
-		$sql .= $db->order($sortfield, $sortorder);
+		/**DEBUT SPECIFIQUE ATM DA029414**/
+		// Original core: $sql .= $db->order($sortfield, $sortorder);
+		$sql .= $db->order($sortfieldforsql, $sortorderforsql);
+		/**FIN SPECIFIQUE ATM**/
 		$sql .= $db->plimit($limit, $offset);
 
 		$db->begin();
@@ -1049,7 +1057,10 @@ $sql .= ' FROM ' . $db->prefix() . 'inventorydet as id';
 $sql .= ' LEFT JOIN ' . $db->prefix() . 'product as p ON id.fk_product = p.rowid';
 $sql .= ' LEFT JOIN ' . $db->prefix() . 'entrepot as e ON id.fk_warehouse = e.rowid';
 $sql .= ' WHERE id.fk_inventory = ' . ((int) $object->id);
-$sql .= $db->order($sortfield, $sortorder);
+/**DEBUT SPECIFIQUE ATM DA029414**/
+// Original core: $sql .= $db->order($sortfield, $sortorder);
+$sql .= $db->order($sortfieldforsql, $sortorderforsql);
+/**FIN SPECIFIQUE ATM**/
 $sql .= $db->plimit($limit, $offset);
 
 $cacheOfProducts = array();
