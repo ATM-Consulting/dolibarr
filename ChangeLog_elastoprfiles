@@ -1,3 +1,4 @@
 ***** ChangeLog for 21.0.4_elastroprofile compared to 21.0.4 *****
+FIX: DA029414 Inventaire : toutes les lignes de la page s'enregistrent, quel que soit leur nombre, sans écraser la saisie des autres ; en cas d'erreur, la page reste affichée avec le message - *23/12/2026*
 FIX: DA029414 Inventaire : le tri ne s'allonge plus à chaque enregistrement (repris de Dolibarr #42432) - *23/12/2026*
 FIX: #DA027891 Error import fields with multicompagny - *04/03/2026*
